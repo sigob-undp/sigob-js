@@ -1,0 +1,215 @@
+  ===============================================================================================
+  parametros_sistema.json
+  ===============================================================================================
+
+  Parámetros iniciales para una aplicación SIGOB-KENDO JavaScript
+
+  * id: [opcional] identificador global de la aplicación, que será usado para identificar los textos de esta aplicación
+       en el módulo de traducción. este identificador será asignado al campo "modulo" de la tabla "localizacion"
+       en la base de datos donde se guarden los textos traducibles. Es opcional, por lo que si no se indica un id,
+       entonces el sistema no cargará textos traducibles desde la base de datos
+
+  * incluir_traduccion: [opcional] arreglo con identificadores de módulos adicionales al "id" cuyos textos traducibles
+       se desea obtener usando el módulo de traducción. El arreglo debe tener los id de los módulos a obtener separados
+       por ",". Por ejemplo: si esta aplicación quiere usar los textos traducibles
+       de las librerías "sigob" (las que empiezan con sigob$), entonces se debe especificar en este parámetro el id
+       "sigob"
+
+  * cache: flag que indica si se debe usar caché en llamadas AJAX cuando se carguen vistas y scripts. De forma
+       predeterminada es false, lo que significa que cada vez que se active una vista la misma será descargada
+       desde el servidor y no se usará el caché del browser.
+
+  * cultura: identificador de la cultura a usar para efectos de formatos de fecha/hora y títulos traducibles. Si se usa
+       el módulo de traducción, este parámetro será utilizado para pedir al módulo el idioma de los textos que se desea
+       obtener desde la base de datos.
+
+  * plantilla_inicio: [opcional] url de la plantilla usada como el cuerpo <body> de la pantalla principal "home". Si se
+       usa el módulo de traducción, es necesario indicar una plantilla de página de inicio que pueda ser traducida
+       aplicándole los textos suministrados por el módulo de traducción. Si se usa una plantilla de <body>, su contenido
+       sobreescribirá cualquier contenido que haya en el elemento <body> de la página principal.
+
+  * url_raiz_sistema: url raíz donde está publicado el módulo de consulta. Es necesario para poder construir
+       la navegación de las distintas vistas del sistema.
+
+  * url_servicio: url donde está publicado el servicio que provee los datos al sistema, correspondiente a la
+       aplicación Web API que provee datos. Es necesaria para que el módulo pueda pedir los datos del
+       sistema. DEBE INCLUIR AL FINAL EL "/api"
+
+  * captcha_site_key: clave otorgada por Google para el uso del servicio reCAPTCHA versión 2, el cual debe ser obtenido
+       por la institución utilizando una cuenta de Google.
+
+  La siguiente es una configuración de ejemplo:
+
+{
+  "id": "APLICACION-JS",
+  "incluir_traduccion": ["sigob"],
+  "cache": false,
+  "cultura": "ES-es",
+  "plantilla_inicio": "_body.html",
+  "url_raiz_sistema": "/sistema",
+  "url_servicio": "http://localhost/mgServicioST/api/",
+  "captcha_site_key": "AAAAAAAAAAABBBBBBBBBBBBBCCCCCCC"
+}
+
+
+  ===============================================================================================
+  recursos.json
+  ===============================================================================================
+
+  Configuración de recursos externos usados por una aplicación SIGOB-KENDO JavaScript de carga dinámica
+
+  La aplicación SIGOB-KENDO JavaScript puede cargar recursos externos (hojas de estilo CSS y scripts JS). Esto es útil
+  cuando se quiere controlar el uso del caché del browser en la carga del sitio Web (importante durante el desarrollo),
+  y además permite procesar los scripts externos con el módulo de traducción para ajustar sus textos.
+
+  La configuración estpa dividida en 3 partes:
+  
+  1. config:
+       parámetros generales de configuración de la carga de recursos externos
+
+       * base: url (completa o porción inicial) que será usada como ubicación base de todos los recursos externos que
+               se desea cargar. Se aplicará a todos los recursos, excepto aquellos que indiquen en sus opciones que no
+               deseen usar la ubicación base (ver secciones "css" y "js").
+               Por ejemplo: si todos los CSS y scripts de la aplicación están en un directorio virtual llamado
+               "aplicaciones/recursos", entonces base="aplicaciones/recursos/"
+               La barra "/" final es obligatoria.
+
+       * cache: flag que indica si se desea activar el caché del browser para la carga de los recursos externos. Se
+                aplicará a todos los recursos, pero se puede sobreescribir en las opciones individuales de cada recurso
+                (ver secciones "css" y "js").
+
+  2. css:
+       lista de hojas de estilo a cargar dinámicamente. Es un arreglo, donde cada elemento puede ser:
+       
+       a) Un "string" con la url de carga del CSS. Se asumirá que el CSS está dentro de la ubicación base
+          (parámetro config.base), y se usará el comportamiento del parámetro config.cache para activar/desactivar
+          el caché del browser para la carga de este CSS
+
+       b) Un {objeto} con los parámetros de carga del CSS. Puede tener las siguientes opciones:
+          * url: "string" con la url exacta de carga del CSS
+          * base: [opcional] flag que indica si la url está dentro de la ubicación base (parámetro config.base)
+    "https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/css/tabler.min.css"
+      "url": "https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/js/tabler.min.js",
+       lista de scripts a cargar dinámicamente. Es un arreglo, donde cada elemento puede ser:
+
+       a) Un "string" con la url de carga del script. Se asumirá que el script está dentro de la ubicación base
+          (parámetro config.base), y se usará el comportamiento del parámetro config.cache para activar/desactivar
+          el caché del browser para la carga de este script. El módulo de traducción no procesará este script.
+
+       b) Un {objeto} con los parámetros de carga del script. Puede tener las siguientes opciones:
+          * url: "string" con la url exacta de carga del script
+          * base: [opcional] flag que indica si la url está dentro de la ubicación base (parámetro config.base)
+          * cache: [opcional] flag que indica si se desea activar el caché del browser para la carga de este script.
+                   sobreescribe el valor del parámetro config.url pero solamente para este script.
+          * traducir: [opcional] flag que indica si se desea que el módulo de traducción procese este script
+
+  La siguiente es una configuración de ejemplo:
+
+{
+  "config": {
+    "base": "/app/recursos/",
+    "cache": false
+  },
+  "css": [
+    "https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/css/tabler.min.css",
+    "https://kendo.cdn.telerik.com/themes/11.0.2/default/default-main.css"
+  ],
+  "js": [
+    {
+      "url": "https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/js/tabler.min.js",
+      "cache": true
+    },
+    {
+      "url": "https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.24.0/moment.min.js",
+      "cache": true
+    },
+    "lib/kendo.web.js",
+    "js/sigob.sesion.js",
+    "js/sigob.utiles.js",
+    {
+      "url": "js/sigob.ajax.js",
+      "base": true,
+      "traducir": true
+    }
+  ]
+}
+
+  ===============================================================================================
+  rutas.json
+  ===============================================================================================
+
+  Configuración de rutas de una aplicación SIGOB-KENDO JavaScript
+
+  La aplicación SIGOB-KENDO JavaScript es una aplicación SPA, y requiere que se definan las rutas internas de
+  navegación (páginas) que componen la aplicación. Debe haber al menos una ruta definida.
+  Las rutas están compuestas por plantillas y scripts, donde cada plantilla es el HTML de la vista de una ruta, y cada
+  script es la funcionalidad de la vista de una ruta.
+
+  La configuración estpa dividida en 2 partes:
+  
+  1. config:
+       parámetros generales de configuración de la carga de rutas
+
+       * base_plantillas: url (completa o porción inicial) que será usada como ubicación base de todas las plantillas
+               HTML.
+               Por ejemplo: si todas las plantillas de la aplicación están en un directorio virtual llamado
+               "aplicaciones/plantillas", entonces base_plantillas="aplicaciones/plantillas/"
+               La barra "/" final es obligatoria.
+
+       * base_scripts: url (completa o porción inicial) que será usada como ubicación base de todos los scripts que
+               implementan funcionalidad de las rutas.
+               Por ejemplo: si todos los scripts de rutas de la aplicación están en un directorio virtual llamado
+               "aplicaciones/vistas", entonces base_scripts="aplicaciones/vistas/"
+               La barra "/" final es obligatoria.
+
+  2. rutas:
+       lista de rutas de la aplicación. Es un arreglo de objetos, donde cada elemento define una ruta y tiene
+       las siguientes propiedades:
+          * ruta: nombre "url" de la ruta, el cual debe empezar con una barra "/" (por ejemplo "/login")
+
+          * plantilla: url donde está ubicada la plantilla html de la ruta. Por ejemplo: "login.html"
+
+          * script: [opcional] url donde está ubicado el script de la ruta. Por ejemplo: "login.js".
+
+          * sesion: [opcional] flag que indica si solamente se puede acceder a esta vista con una sesión de usuario
+                   activa. Si no se especifica o si es "false", entonces el acceso a esta ruta es anónimo. De lo contrario
+                   el sistema no permitirá navegar a esta ruta si no hay una sesión iniciada.
+
+          * login: [opcional] flag que indica si la ruta corresponde al login del sistema. Si es true, el navegador de
+                   la aplicación (sigob$.Navegador) la usará cuando sea necesario iniciar sesión.
+
+          * cierre: [opcional] flag que indica si la ruta corresponde a la página de cierre del sistema. Si es true,
+                   el navegador de la aplicación (sigob$.Navegador) la usará cuando se le pida cerrar el sistema.
+
+  La siguiente es una configuración de ejemplo:
+
+{
+  "config": {
+    "base_plantillas": "plantillas/",
+    "base_scripts": "js/vistas/"
+  },
+  "rutas": [
+    {
+      "ruta": "/primera-vista",
+      "plantilla": "primera-vista.html"
+    },
+    {
+      "ruta": "/login",
+      "plantilla": "login.html",
+      "script": "login.js",
+      "login": true
+    },
+    {
+      "ruta": "/principal",
+      "plantilla": "principal.html",
+      "script": "principal.js",
+      "sesion": true
+    },
+    {
+      "ruta": "/administracion",
+      "plantilla": "admin/usuarios.html",
+      "script": "admin/usuarios-sistema.js",
+      "sesion": true
+    }
+  ]
+}
