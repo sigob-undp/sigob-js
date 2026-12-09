@@ -1,0 +1,297 @@
+/* sobreescribir variables de estilo de Tabler para los Headings porque el tamaño de su fuente es muy pequeño */
+:root,
+:host {
+  --sigob-font-size-base: 0.825rem;
+  --tblr-font-size-h1: calc(var(--sigob-font-size-base) * 2.5);
+  --tblr-font-size-h2: calc(var(--sigob-font-size-base) * 2);
+  --tblr-font-size-h3: calc(var(--sigob-font-size-base) * 1.75);
+  --tblr-font-size-h4: calc(var(--sigob-font-size-base) * 1.5);
+  --tblr-font-size-h5: calc(var(--sigob-font-size-base) * 1.25);
+  --tblr-font-size-h6: calc(var(--sigob-font-size-base));
+  --tblr-line-height-h1: calc(var(--tblr-font-size-h1) + 0.5rem);
+  --tblr-line-height-h2: calc(var(--tblr-font-size-h2) + 0.5rem);
+  --tblr-line-height-h3: calc(var(--tblr-font-size-h3) + 0.5rem);
+  --tblr-line-height-h4: calc(var(--tblr-font-size-h4) + 0.5rem);
+  --tblr-line-height-h5: calc(var(--tblr-font-size-h5) + 0.5rem);
+  --tblr-line-height-h6: calc(var(--tblr-font-size-h6) + 0.5rem);
+}
+
+/* restaurar el estilo de los Headings en SOL Bootstrap, que mantenía el grosor de la fuente más fino */
+h6,
+.h6,
+h5,
+.h5,
+h4,
+.h4,
+h3,
+.h3,
+h2,
+.h2,
+h1,
+.h1 {
+  font-weight: 350;
+}
+
+/* ajustar el color de los botones para que use el color definido en Tabler. Los temas de Kendo UI utilizan un esquema de color diferente */
+a.btn {
+  color: var(--tblr-btn-color) !important;
+}
+
+/* íconos font-awesome en botones: generalmente se despliegan con texto a la derecha, por lo que se les agrega un
+  margen derecho para que aparezcan separados
+*/
+.k-button .fas,
+i.fas,
+i.far,
+.k-button .fad,
+.k-button .far,
+i.fad,
+.k-button .fal,
+i.fal {
+  margin-right: 6px;
+}
+
+
+/* panel donde se mostrarán avisos usando el método sigob$.mostrarAviso */
+
+.panel-avisos {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20000;
+  text-align: center;
+  vertical-align: middle;
+  display: none;
+  font-size: 11pt;
+  -webkit-box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+  -moz-box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+  box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+}
+
+.panel-avisos>div {
+  border-width: 2px;
+  -moz-border-radius: 0 !important;
+  -webkit-border-radius: 0 !important;
+  border-radius: 0 !important;
+  margin-bottom: 0 !important;
+  background: var(--tblr-alert-color);
+  height: 100%;
+}
+
+.panel-avisos>div>i.fas {
+  float: left;
+}
+
+.panel-avisos>div>button.close {
+  float: right;
+}
+
+.panel-avisos span {
+  display: block;
+  line-height: 22px;
+  margin: 0 auto;
+  padding: 6px;
+}
+
+.panel-avisos ul {
+  display: table;
+  margin: 0 auto;
+}
+
+.panel-avisos ul>li {
+  text-align: left;
+}
+
+/* ajustar estilo de controles de formulario .form-control cuando están en modo read-only para que tengan un fondo diferente */
+input.form-control:read-only,
+input.form-control:read-only:focus {
+  background-color: color-mix(in srgb, var(--tblr-body-color) 10%, transparent);
+}
+
+/* ajustar el estilo de un control Kendo Upload cuando se usa dentro de un input-group para que ocupe todo el ancho disponible,
+tal como la clase .form-control */
+.input-group .k-upload,
+.input-group-md .k-upload {
+  width: 100%;
+  padding: 0.5625rem 1rem;
+  line-height: 1.25rem;
+  color: var(--tblr-body-color);
+  appearance: none;
+  background-clip: padding-box;
+  border: var(--tblr-border-width) solid var(--tblr-border-color);
+  border-top-right-radius: var(--tblr-border-radius);
+  border-bottom-right-radius: var(--tblr-border-radius);
+  box-shadow: var(--tblr-shadow-input);
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+/* se da un color "primary" de fondo al título de una modal Kendo */
+.k-window-titlebar {
+  color: var(--tblr-white) !important;
+  background-color: var(--tblr-primary) !important;
+  padding: 0.5rem 1rem !important;
+}
+
+/* se quita el espaciamiento al contenido de una modal Kendo */
+.k-window-content:not(.k-dialog-content):not(.k-popup-edit-form):not([ref="popup-edit-form"]) {
+  padding: 0 !important;
+  border: 0;
+}
+
+/* se ajusta el espaciamiento al contenido de una modal Kendo que se usa como popup de edición */
+.k-window-content.k-popup-edit-form {
+  padding: 2rem 1rem !important;
+}
+
+/* se ajusta el ancho de una zona de edición al contenido de una modal Kendo que se usa como popup de edición */
+.k-window-content .k-edit-form-container {
+  width: auto !important;
+}
+
+
+#frmLogin .modal-dialog {
+  width: auto;
+}
+
+/* configurar estilo para uso de tabs usando ul>li>a.nav-link para que al asignar la clase active se resalte el a.nav-link */
+@media (min-width: 768px) {
+
+  .navbar-light .nav-link.active:after,
+  .navbar-light .nav-link.active:after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.25rem;
+    border: 0 solid #206bc4;
+    border-bottom-width: 2px;
+  }
+}
+
+.bg-primary,
+.bg-warning,
+.bg-danger,
+.bg-success,
+.bg-info,
+.bg-dark {
+  color: #fff !important;
+}
+
+
+/* Ajuste global para etiquetas small */
+small {
+  font-size: 0.8rem !important;
+}
+
+h6 {
+  font-size: 1rem;
+}
+
+.card-columns {
+  column-count: 3;
+  column-gap: 1.5rem;
+  widows: 1;
+  orphans: 1;
+}
+
+.card-columns .card {
+  display: inline-block;
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+
+.card-columns .card .card-header {
+  background-color: rgb(224 231 244 / 75%);
+  border-bottom: 1px solid rgba(98, 105, 118, .16);
+}
+
+@media only screen and (max-width: 575.98px) {
+  .card-body {
+    padding: 1.25rem 0.5rem;
+  }
+}
+
+
+@media only screen and (min-width : 576px) and (max-width : 991.98px) {
+  .card-columns {
+    column-count: 2;
+  }
+}
+
+@media only screen and (min-width: 992px) {
+  .card-columns {
+    column-count: 3;
+  }
+}
+
+@media only screen and (min-width: 1200px) {
+  .card-columns {
+    column-count: 4;
+  }
+}
+
+.drawer ul {
+  position: relative;
+  list-style: none;
+  padding: 0;
+}
+
+.drawer>ul>li.titulo:has(> a:not(.collapsed)) {
+  border-bottom-style: solid;
+  border-bottom-width: 1px;
+  border-bottom-color: color-mix(in srgb, var(--tblr-primary) calc(var(--tblr-border-opacity, 1) * 100%), transparent) !important;
+}
+
+.drawer li.separador {
+  border-top: var(--tblr-border-width) var(--tblr-border-style) var(--tblr-border-color);
+  padding: 0;
+}
+
+.drawer li i {
+  font-size: 1.75em;
+  line-height: .75em;
+  vertical-align: -.0667em;
+}
+
+.drawer li a {
+  display: flex;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+  color: rgba(var(--tblr-link-color-rgb), var(--tblr-link-opacity, 1));
+}
+
+.drawer li a:hover,
+.drawer li a:focus {
+  background-color: #000;
+  color: #fff;
+}
+
+.drawer li ul li a {
+  padding-left: 2em;
+}
+
+.drawer li a em {
+  position: absolute;
+  right: 1em;
+}
+
+.drawer li a:not(.collapsed) .fa-chevron-down {
+  transform: rotate(180deg);
+}
+
+.drawer>ul>li.titulo>a:not(.collapsed) {
+  font-weight: 500;
+  background-color: rgba(var(--tblr-link-color-rgb), 0.35);
+  color: #fff;
+}
+
+.menu-usuario .offcanvas-body {
+  padding: 0;
+  scrollbar-width: thin;
+}
+
+.drawer li a.nav-link.active {
+  color: #f9fafb !important;
+  background-color: RGBA(var(--tblr-info-rgb), 1);
+}

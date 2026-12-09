@@ -1,0 +1,397 @@
+﻿body {
+}
+
+.k-toolbar {
+  display: block;
+}
+
+  .k-toolbar #button3 {
+    float: right;
+  }
+
+div[data-role="floatingactionbutton"] {
+  z-index: 1000;
+}
+
+#pnlDetallesRegistro dl {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+
+#pnlDetallesRegistro dt {
+  width: 30%;
+  margin: 3px 0;
+}
+
+#pnlDetallesRegistro dd {
+  margin-left: auto;
+  width: 70%;
+  margin: 3px 0;
+}
+
+/*  #pnlDetallesRegistro .badge, #gFiltro .badge {
+      font-size: 8pt;
+    }
+
+      #pnlDetallesRegistro .badge.bg-primary {
+        background-color: #337ab7;
+      }*/
+
+/*  #pnlDetallesRegistro h6 {
+      border-bottom: 1px solid dodgerblue;
+    }*/
+
+#tblEmisores .label {
+  font-size: 100%;
+  margin: 4px 0;
+  display: inline-block;
+}
+
+#lblListaFirmar {
+  vertical-align: middle;
+  height: 30px;
+  line-height: 30px;
+  display: block;
+  text-align: right;
+  width: 100%;
+}
+
+  #lblListaFirmar .toggle {
+    float: right;
+    margin-left: 10px;
+  }
+
+#pnlOperacionesRegistro {
+  margin-top: 8px;
+  /* border-top: 1px solid dodgerblue;*/
+  padding-top: 8px;
+}
+
+#btnRefrescar, #btnFirmarTodas {
+  min-height: 36px;
+}
+
+.end-10 {
+  right: 10px !important;
+}
+
+.inputpass {
+  text-security: disc;
+  -webkit-text-security: disc;
+  -mox-text-security: disc;
+}
+
+.k-grid-content, .k-grid-content-locked, .k-pager-wrap, .k-table-th, .k-table-td {
+  white-space: normal !important;
+}
+
+.valor-navegacion {
+  text-align: center !important;
+  font-weight: bold !important;
+}
+
+.transition {
+  transition: all 0.3s ease;
+}
+
+/* =========================
+   Paneles en escritorio
+========================= */
+
+#panelContainer {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  height: 100%;
+}
+
+  /* Panel izquierdo normal */
+  #panelContainer .panel-left {
+    flex: 0 0 25%;
+    max-width: 25%;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Panel derecho normal */
+  #panelContainer .panel-right {
+    flex: 1;
+    max-width: 100%;
+    transition: all 0.3s ease;
+  }
+
+  /* Panel izquierdo contraído */
+  #panelContainer.collapsed-left .panel-left {
+    flex: 0 0 50px !important;
+    max-width: 50px !important;
+    min-width: 50px;
+    height: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+    /* Oculta contenido del panel izquierdo cuando está contraído */
+    #panelContainer.collapsed-left .panel-left .card-body,
+    #panelContainer.collapsed-left .panel-left .nav,
+    #panelContainer.collapsed-left .panel-left .tab-content {
+      display: none !important;
+    }
+
+    /* Encabezado visible y ajustado */
+    #panelContainer.collapsed-left .panel-left .card-header {
+      height: 50px;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #808080;
+    }
+
+    /* Botón dentro del encabezado */
+    #panelContainer.collapsed-left .panel-left .btn {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: #ffd800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+      /* SVG ícono */
+      #panelContainer.collapsed-left .panel-left .btn svg {
+        stroke: #ffd800;
+        width: 24px;
+        height: 24px;
+      }
+
+      /* Texto del botón */
+      #panelContainer.collapsed-left .panel-left .btn small {
+        font-size: 0.7rem;
+        color: #ffd800;
+        margin-top: 2px;
+        line-height: 1;
+      }
+
+  /* Panel derecho se expande cuando el izquierdo está contraído */
+  #panelContainer.collapsed-left .panel-right {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+
+
+/* =========================
+   Responsive (pantallas < 768px)
+========================= */
+
+@media (max-width: 767.98px) {
+
+  #panelContainer {
+    flex-direction: column !important;
+  }
+
+    #panelContainer .panel-left {
+      margin-bottom: 12px !important;
+      margin-top: 12px !important;
+    }
+    /* Panel izquierdo arriba, colapsado o no */
+    #panelContainer .panel-left,
+    #panelContainer.collapsed-left .panel-left {
+      order: 1;
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 0 0 auto !important;
+      min-height: auto;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    #panelContainer .panel-right {
+      order: 2;
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 1 0 auto !important;
+    }
+
+    /* Oculta contenido, deja solo encabezado visible */
+    #panelContainer.collapsed-left .panel-left .card-body,
+    #panelContainer.collapsed-left .panel-left .nav,
+    #panelContainer.collapsed-left .panel-left .tab-content {
+      display: none !important;
+    }
+
+    #panelContainer.collapsed-left .panel-left .card-header {
+      height: 50px !important;
+      background-color: #808080 !important;
+      display: flex !important;
+      justify-content: center;
+      align-items: center;
+      padding: 0 !important;
+      visibility: visible !important;
+    }
+
+  #togglePanel {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100% !important;
+    height: 100% !important;
+    border: none;
+    background: transparent;
+    color: #ffd800;
+  }
+
+    #togglePanel .icon-container {
+      display: flex;
+      flex-direction: row; /* horizontal */
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    #togglePanel svg {
+      stroke: #ffd800 !important;
+      width: 24px;
+      height: 24px;
+      display: block !important;
+    }
+
+    #togglePanel small {
+      font-size: 0.7rem;
+      color: #ffd800;
+      display: block !important;
+      margin-top: 2px;
+    }
+
+  /* Fondo oscuro para el header cuando está expandido también */
+  #panelContainer:not(.collapsed-left) .panel-left .card-header {
+    background-color: #808080 !important;
+    color: #ffd800;
+  }
+
+    #panelContainer:not(.collapsed-left) .panel-left .card-header .btn {
+      color: #ffd800;
+    }
+
+    #panelContainer:not(.collapsed-left) .panel-left .card-header svg {
+      stroke: #ffd800;
+    }
+
+    #panelContainer:not(.collapsed-left) .panel-left .card-header small {
+      color: #ffd800;
+    }
+}
+
+/* =========================
+   Ultra pequeño: ocultar texto
+========================= */
+@media (max-width: 400px) {
+  #togglePanel small {
+    display: none !important;
+  }
+}
+
+/* =========================
+   Ajuste ícono con texto
+========================= */
+.icon-container small {
+  position: relative;
+  top: -2px !important;
+  left: -5px;
+}
+
+
+.icon-container small {
+  position: relative;
+  top: -2px !important;
+  left: -5px;
+}
+
+#toolbarRightGroup {
+  display: flex !important;
+  gap: 10px;
+  margin-left: auto;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 550px) {
+
+  #toolbarRightGroup {
+    min-width: 80px;
+    justify-content: flex-end;
+  }
+}
+
+#btnFirmar {
+  position: fixed;
+  top: 120px;
+  left: 60px;
+  z-index: 1050;
+  min-width: 80px;
+  min-height: 80px;
+  padding: 12px;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+  #btnFirmar svg {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 4px;
+  }
+
+  #btnFirmar span {
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+
+/* En móviles: solo mostrar ícono */
+@media (max-width: 576px) {
+
+  #btnFirmar span {
+    display: none;
+  }
+
+  #panelLeft {
+    padding: 0px !important;
+  }
+}
+
+/* ✅ En pantallas grandes (computadoras): centrar y flotante */
+@media (min-width: 992px) {
+  #btnFirmar {
+    top: 110px; /* a 200px desde el top */
+    left: 75%; /* centrar horizontalmente */
+    transform: translateX(-50%); /* ajustar para que quede exactamente centrado */
+  }
+}
+
+@media (max-width: 753px) {
+  #opciones {
+    margin-top: 8px;
+    padding: 6px 10px;
+    background-color: #fff;
+    border-radius: 5px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    box-shadow: rgba(30,41,59,.04) 0 2px 4px 0;
+    border: 1px solid rgba(98,105,118,.16);
+    background: var(--tblr-card-bg,#fff);
+    transition: transform .3s ease-out,opacity .3s ease-out,box-shadow .3s ease-out;
+  }
+}
