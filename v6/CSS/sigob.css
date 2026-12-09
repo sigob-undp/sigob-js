@@ -1,0 +1,1224 @@
+/*?********************************LICENSE**************************************** 
+ * 
+ * Copyright 1992-2019 PROYECTO PNUD-SIGOB
+ * 
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * 
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ * 
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * *****************************************************************************
+ * Developed by:
+ * Alejandro Genovesi Calzada (Coordination and development)
+ * Arturo Martínez Mardones
+ * Romualdo Rijo Disla
+ * Alejandro Lamónaca Downes
+ * *****************************************************************************
+ * Este software utiliza software de terceros y la lista de ellos y sus licencias
+ * se incorporan en el directorio "Componentes de terceros"
+ ********************************END LICENSE************************************?*/
+/*
+  Sobrecargas a estilos Tabler 1.2, ajustados a estilo visual SIGOB
+  Requiere: Tabler 1.2+, Font-Awesome 5+
+*/
+/* tamaño legible para elementos small */
+small,
+.small {
+  font-size: 1em;
+}
+
+.modal .modal-header {
+  background-color: var(--tblr-primary);
+  color: var(--tblr-white);
+}
+
+.modal .modal-footer {
+  background-color: var(--tblr-bg-surface-secondary);
+}
+
+/* las grillas dentro de una modal mostrarán su texto más pequeño por razones de espacio */
+.modal .k-grid {
+  font-size: 80%;
+}
+
+
+.alert > button:not(.close) {
+  margin-left: 22px;
+}
+
+a.nav-link {
+  margin: 0 6px;
+}
+
+
+.bg-light {
+  color: var(--tblr-gray-800);
+  background-color: var(--tblr-primary-bg-subtle);
+}
+
+.rounded-pill {
+  padding-right: 0.6em;
+  padding-left: 0.6em;
+  border-radius: 10rem;
+}
+
+.bg-info {
+  background-color: var(--tblr-info);
+}
+
+.btn-info, .k-widget .btn-info {
+  color: var(--tblr-white);
+  background-color: var(--tblr-info);
+  border-color: var(--tblr-info);
+}
+
+  .btn-info:hover, .k-widget .btn-info:hover {
+    color: var(--tblr-white);
+    background-color: var(--tblr-info-text-emphasis);
+    border-color: var(--tblr-info-text-emphasis);
+  }
+
+  .btn-info:focus, .k-widget .btn-info:focus, .btn-info.focus, .k-widget .btn-info.focus {
+    color: var(--tblr-white);
+    background-color: var(--tblr-info-text-emphasis);
+    border-color: var(--tblr-info-text-emphasis);
+    -webkit-box-shadow: 0 0 0 0.2rem rgba(var(--tblr-info-rgb), 0.5);
+    box-shadow: 0px 0px 0px 0.2rem rgba(var(--tblr-info-rgb), 0.5);
+  }
+
+:not(:disabled):not(.disabled).btn-info:focus:active, :not(:disabled):not(.disabled).btn-info.active:focus {
+  -webkit-box-shadow: 0 0 0 0.2rem rgba(var(--tblr-info-rgb), 0.5);
+  box-shadow: 0px 0px 0px 0.2rem rgba(var(--tblr-info-rgb), 0.5);
+}
+
+:not(:disabled):not(.disabled).btn-info:focus:active, :not(:disabled):not(.disabled).btn-info.active:focus {
+  -webkit-box-shadow: 0 0 0 0.2rem rgba(var(--tblr-info-rgb), 0.5);
+  box-shadow: 0px 0px 0px 0.2rem rgba(var(--tblr-info-rgb), 0.5);
+}
+
+.input-group-sm .k-widget.form-control .k-input {
+  height: 1.72rem !important;
+}
+
+/* tamaño medio para formularios que usan la nueva clase */
+.input-group-md .k-widget.form-control .k-input {
+  height: 2.35rem !important;
+}
+
+.input-group-md > .form-control.k-multiselect:not(.form-select) {
+  height: auto !important;
+}
+
+.card .input-group {
+  margin-bottom: 6px;
+}
+
+/* botón extra-small */
+.btn.btn-xs {
+  padding: 0.14rem 0.4rem;
+  font-size: 0.72rem;
+}
+
+.drawer ul {
+  list-style: none;
+  padding: 0;
+}
+
+.drawer li {
+  margin: 0 -8px;
+  color: #ccc;
+}
+
+  .drawer li.separador {
+    border-top: 1px solid #4b545c;
+    margin: 1em -15px;
+    padding: 0;
+  }
+
+  .drawer li.titulo {
+    border: 0;
+    color: var(--tblr-white);
+    font-weight: 100;
+  }
+
+  .drawer li i {
+    font-size: 1.75em;
+    line-height: .75em;
+    vertical-align: -.0667em;
+  }
+
+  .drawer li a {
+    display: block;
+    padding: 0.5rem 1rem;
+    margin-bottom: 0.2rem;
+    text-decoration: none;
+    color: #ccc;
+  }
+
+    .drawer li a:hover, .drawer li a:focus {
+      background-color: #000;
+      border-radius: 0.25rem;
+      color: var(--tblr-white);
+    }
+
+/* ajuste para que la clase "form-control" aplicada a un multiselect Kendo no cambie la altura del control y respete el contenido */
+.input-group-sm > .form-control.k-multiselect:not(.form-select) {
+  height: auto !important;
+}
+
+
+@media only screen and (max-width: 575.98px) {
+  .card-body {
+    padding: 1.25rem 0.5rem;
+  }
+}
+
+
+
+/*?********************************LICENSE**************************************** 
+ * 
+ * Copyright 1992-2019 PROYECTO PNUD-SIGOB
+ * 
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * 
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ * 
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * *****************************************************************************
+ * Developed by:
+ * Alejandro Genovesi Calzada (Coordination and development)
+ * Arturo Martínez Mardones
+ * Romualdo Rijo Disla
+ * Alejandro Lamónaca Downes
+ * *****************************************************************************
+ * Este software utiliza software de terceros y la lista de ellos y sus licencias
+ * se incorporan en el directorio "Componentes de terceros"
+ ********************************END LICENSE************************************?*/
+/*
+  Hoja de estilo genérica, base para una aplicación Web
+  Requiere: Tabler 1.2+, Font-Awesome 5+
+*/
+
+html {
+  height: 100%;
+  min-height: 100%;
+}
+
+body {
+  position: relative;
+  min-height: 100%; /* importante para que kendo.ui.progress funcione */
+  padding-top: 1rem;
+}
+
+/* panel donde se mostrarán avisos usando el método sigob$.mostrarAviso */
+
+.panel-avisos {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20000;
+  text-align: center;
+  vertical-align: middle;
+  display: none;
+  font-size: 11pt;
+  -webkit-box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+  -moz-box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+  box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+}
+
+  .panel-avisos > div {
+    border-width: 2px;
+    -moz-border-radius: 0 !important;
+    -webkit-border-radius: 0 !important;
+    border-radius: 0 !important;
+    margin-bottom: 0 !important;
+    height: 100%;
+  }
+
+    .panel-avisos > div > i.fas {
+      float: left;
+    }
+
+  .panel-avisos span {
+    display: block;
+    line-height: 22px;
+    margin: 0 auto;
+    padding: 6px;
+  }
+
+  .panel-avisos ul {
+    display: table;
+    margin: 0 auto;
+  }
+
+    .panel-avisos ul > li {
+      text-align: left;
+    }
+
+/* menú opciones de usuario (cambiar contraseña, cerrar sesión) */
+
+/*.menu-usuario {
+  margin-right: 10px;
+  color: var(--tblr-white);
+}
+
+  .menu-usuario a.btn {
+    border-radius: 4px;
+  }
+
+  .menu-usuario .dropdown-menu {
+    z-index:9999;
+  }*/
+
+.dropdown-item:hover, .dropdown-item:focus {
+  color: var(--tblr-white);
+  text-decoration: none;
+  background-color: var(--tblr-primary);
+}
+/*
+.menu-usuario .dropdown-header, .k-grid-toolbar .dropdown .dropdown-header {
+  color: var(--tblr-white);
+  font-weight: 400;
+  background-color: var(--tblr-primary);
+}
+*/
+/* form de login */
+
+.sigob-login {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+  .sigob-login .modal-footer button {
+    min-width: 130px;
+  }
+
+  .sigob-login .modal-footer.p-0 {
+    padding-right: 12px !important;
+  }
+
+/* form con ficha de datos */
+
+.ficha-datos .card-header > h3 {
+  margin-top: 0;
+}
+
+.ficha-datos h3 {
+  margin-top: 1rem;
+}
+
+  .ficha-datos h3 > a.btn {
+    font-size: 1.640625rem;
+    font-weight: 100;
+  }
+
+    .ficha-datos h3 > a.btn:hover, .ficha-datos h3 > a.btn:active, .ficha-datos h3 > a.btn:focus {
+      text-decoration: none;
+    }
+
+
+.ficha-datos .input-group-text {
+  background-color: #f3f3f3;
+}
+
+  .ficha-datos .input-group-text .fas {
+    margin-right: 4px;
+  }
+
+.ficha-datos .form-group {
+  margin-bottom: 0.5rem;
+}
+
+  .ficha-datos .form-group .k-widget.k-dropdown {
+    border-left: 1px solid #ced4da;
+  }
+
+  .ficha-datos .form-group .k-autocomplete .k-input, .ficha-datos .form-group .k-dropdown-wrap .k-input, .ficha-datos .form-group .k-multiselect-wrap .k-input,
+  .ficha-datos .form-group .k-numeric-wrap .k-input, .ficha-datos .form-group .k-picker-wrap .k-input, .ficha-datos .form-group .k-selectbox .k-input,
+  .ficha-datos .form-group .k-textbox > input {
+    line-height: 100%;
+    height: 34px;
+  }
+
+/* los dropdowns Kendo dentro de un input-group se comportan como form-control */
+.ficha-datos .input-group > .k-dropdown,
+.ficha-datos .input-group > .k-combobox {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.ficha-datos .input-group .k-dropdown-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.ficha-datos .form-control.k-invalid,
+.ficha-datos .k-dropdown-wrap.k-invalid {
+  color: #dc3545;
+  border-color: #dc3545;
+}
+
+.ficha-datos .k-grid-toolbar, .ficha-datos .k-grouping-header {
+  padding: 6px 1em 4px;
+}
+
+/* ".campo": campo adicional diseñado en un formulario */
+
+/* box-sizing personalizado para que tome el valor original de BS en lugar de el valor impuesto por kendo (content-box) */
+.ficha-datos .campo {
+  box-sizing: border-box !important;
+  margin-bottom: 0.75em;
+}
+
+/* "hint" de un campo adicional */
+  .ficha-datos .campo .form-text {
+    margin-bottom: 12px;
+  }
+
+    .ficha-datos .campo .form-text > i {
+      line-height: 100% !important;
+      vertical-align: middle;
+    }
+
+    /* campo adicional checkbox */
+  .ficha-datos .campo .form-check {
+    min-height: 30px;
+  }
+
+    .ficha-datos .campo .form-check input {
+      margin-top: 0.75em !important;
+    }
+
+    .ficha-datos .campo .form-check label {
+      margin-top: 0.45em;
+    }
+
+
+.ficha-datos .card-header {
+  padding: 2px;
+  background-color: rgba(0,0,0,0.02);
+  border-bottom-color: var(--tblr-primary);
+}
+
+.ficha-datos .pie-ficha {
+  display: none;
+}
+
+.ficha-datos .form-group .input-group {
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 575.98px) {
+  .ficha-datos .k-grid-toolbar, .ficha-datos .k-grouping-header {
+    padding: 0.375em 0;
+  }
+
+  .ficha-datos .form-group .input-group {
+    margin-bottom: 0.5rem;
+  }
+
+  .ficha-datos .pie-ficha {
+    display: block;
+    margin: 8px 0;
+  }
+
+  .btn:not(.btn-link) {
+    min-height: 2.325rem;
+  }
+
+  .btn:not(.btn-link) > span {
+    display: none;
+  }
+}
+
+/*?********************************LICENSE**************************************** 
+ * 
+ * Copyright 1992-2019 PROYECTO PNUD-SIGOB
+ * 
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * 
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ * 
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * *****************************************************************************
+ * Developed by:
+ * Alejandro Genovesi Calzada (Coordination and development)
+ * Arturo Martínez Mardones
+ * Romualdo Rijo Disla
+ * Alejandro Lamónaca Downes
+ * *****************************************************************************
+ * Este software utiliza software de terceros y la lista de ellos y sus licencias
+ * se incorporan en el directorio "Componentes de terceros"
+ ********************************END LICENSE************************************?*/
+
+/*
+  Sobrecargas a estilos Kendo, ajustados a estilo visual SIGOB 
+  Requiere: Tabler 1.2+, Font-Awesome 5+
+*/
+
+.k-window-titleless {
+  border: 0;
+}
+
+  .k-window-titleless .k-window-content {
+    padding: 0;
+    border: 0;
+  }
+
+  /* IMPORTANTE: El box-sizing predeterminado de Kendo rompe el diseño de Bootstrap cuando se despliegan controles
+    dentro de ventanas kendo Window
+  */
+.k-window-content * {
+  box-sizing: border-box !important;
+}
+
+/* KENDO CONFIRM: TEXTO INTERIOR CENTRADO */
+
+.k-window.k-confirm .k-window-content {
+  text-align: center;
+}
+
+
+.k-picker-wrap, .k-dropdown-wrap {
+  padding-right: 0 !important;
+}
+
+  /* IMPORTANTE: Kendo 2021.1 rompe la visibilidad del ícono del dropdown en ítems de un date-picker usando "position:relative" */
+  .k-picker-wrap .k-select .k-icon {
+    position: static !important;
+  }
+
+/* IMPORTANTE: Kendo 2021.2 rompe la visibilidad del ícono del datetimepicker */
+.k-datetimepicker .k-picker-wrap .k-select .k-icon {
+  position: relative !important;
+  margin: 0 !important;
+  vertical-align: top;
+}
+
+/* Kendo 2021.3 asigna 100% al ancho de un texto en un filtro, y eso lo agranda mucho. Se devuelve su valor original calc(100% - 3em) */
+form.k-filter-menu .k-textbox {
+  width: calc(100% - 3em);
+  margin-bottom: 3px;
+}
+
+.k-list-filter {
+  padding: 2px;
+  min-height: 20px;
+}
+
+/* color de texto de registros en grillas kendo */
+html[data-bs-theme="light"] .k-grid tr td {
+  color: #000 !important;
+}
+
+  .k-grid tr td[role=gridcell] .k-dropdown {
+    border-left: 0;
+  }
+
+  .k-grid tr td[role=gridcell] .k-widget .k-input {
+    line-height: 1.93571428em;
+  }
+
+.k-grid-header th.k-header > .k-link {
+  font-size: 14px;
+}
+
+html[data-bs-theme="light"] .k-link {
+  color: #000 !important;
+}
+
+  html[data-bs-theme="light"] .k-link:hover,
+  html[data-bs-theme="light"] .k-link:active,
+  html[data-bs-theme="light"] .k-link:visited {
+    color: #000 !important;
+  }
+
+.k-pdf-export .k-grid-toolbar,
+.k-pdf-export .k-pager-wrap {
+  display: none;
+}
+
+/* kendo tabstrip: se cambia el color de las pestañas inactivas para que sus títulos se vean claramente */
+.k-tabstrip-items .k-item:not(.k-state-active) {
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+.k-tabstrip-items .k-item.k-state-active {
+  background-color: var(--tblr-card-bg);
+  color: var(--tblr-body-color);
+}
+
+.k-tabstrip-items .k-item.k-state-active .k-link, .k-tabstrip-items .k-item.k-active .k-link {
+  font-weight: 700;
+  color: var(--tblr-body-color);
+}
+.k-tabstrip-items .k-item:not(.k-state-active) .k-link {
+  color: var(--tblr-secondary);
+}
+
+/* íconos font-awesome en botones: generalmente se despliegan con texto a la derecha, por lo que se les agrega un
+  margen derecho para que aparezcan separados
+*/
+.k-button .fas, i.fas, .k-button .fad, i.fad, .k-button .fal, i.fal {
+  margin-right: 6px;
+}
+
+/* enlaces presentes en popup y encabezados de columnas de controles Kendo, a los que bootstrap trata como enlaces
+  normales */
+a.k-link:hover, a.k-link:focus, a.k-link:visited {
+  text-decoration: none !important;
+}
+
+/* en caso de que una tabla tenga elemento caption, no se debe desplegar en la grilla kendo */
+.k-grid table caption {
+  display: none;
+}
+
+/* IMPORTANTE: Kendo 2021.1 rompe la visibilidad de menús dropdown y otros elementos en toolbar de grillas usando "overflow:hidden" */
+.k-grid-toolbar {
+  overflow: visible !important;
+}
+
+/* IMPORTANTE: Kendo 2021.1 rompe la visibilidad del botón "x" en ítems de un multi-select usando "position:absolute" */
+.k-multiselect-wrap .k-select {
+  position: relative !important;
+}
+
+/* marcas usadas en grilla Kendo para valores booleanos "true", se desplegarán centradas horizontalmente */
+td[role='gridcell'] > i.fas.fa-check {
+  margin: 0 auto;
+  display: block;
+  text-align: center;
+}
+
+/* items de listados kendo */
+li.k-item span:not(.k-item-title):not(.k-link):not(.k-treeview-leaf):not(.k-treeview-leaf-text):not(.k-treeview-toggle):not(.k-icon) {
+  display: block;
+  float: none;
+  height: 20px;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  -ms-text-overflow: ellipsis;
+  -o-text-overflow: ellipsis;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  vertical-align: middle;
+  line-height: 100%;
+}
+
+/* se achican los botones de "tokens" de un multiselect kendo, dentro de un campo "small" en un .input-group para que quepan
+  dentro del editor. Si esta regla no se incluye, entonces los tokens se desbordan.
+*/
+.input-group-sm .k-multiselect-wrap .k-button {
+  font-size: 0.8203125rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: 1px;
+}
+
+  .input-group-sm .k-multiselect-wrap .k-button .k-select {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+/* botones de multiselect en la clase de tamaño medio */
+.input-group-md .k-multiselect-wrap .k-button {
+  font-size: 1rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: 2px;
+}
+
+  .input-group-md .k-multiselect-wrap .k-button .k-select {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+/* color picker, recuadro con el color seleccionado. Normalmente es de 32px de ancho, y por eso en controles que son más anchos se ve
+  mal, por lo que se le da el ancho completo */
+.k-colorpicker, .k-colorpicker .k-selected-color {
+  width: 100%;
+}
+
+/* importante para todos los grupos de campos bootstrap que están dentro de algún contenedor Kendo, como un TabStrip, por ejemplo */
+.k-widget .form-group .input-group {
+  box-sizing: border-box !important;
+}
+
+/* importante para que el panel de espera AJAX cubra las ventanas modales Bootstrap */
+.k-loading-mask {
+  z-index: 99999 !important;
+}
+
+/* la excepción a la regla de arriba son los botones dentro de una grilla */
+.k-grid .k-button .k-icon, .k-tooltip-validation > .k-icon {
+  position: relative !important;
+}
+/* y otra excepción a la regla de arriba es el ícono dentro de una lista de filtro de un dropdown */
+.k-list-filter > .k-icon {
+  position: absolute !important;
+}
+
+/* flechas de un tooltip de validación Kendo (norte/este/sur/oeste) */
+.k-callout-n {
+  top: 0;
+}
+
+.k-callout-e {
+  right: 0;
+}
+
+.k-callout-s {
+  bottom: 0;
+}
+
+.k-callout-w {
+  left: 0;
+}
+
+
+/* importante para que el wrapper de un multiselect no se desboque hacia la derecha dentro de un input-group
+*/
+.input-group .k-multiselect-wrap {
+  padding-right: 0;
+}
+
+  /* importante para que los tags de un multiselect tengan el espaciamiento adecuado entre el texto y su ícono
+*/
+  .input-group .k-multiselect-wrap li {
+    padding: .1em 1.6em .1em .4em !important;
+  }
+
+
+/* excepción: control upload */
+.k-upload .k-dropzone .k-upload-status > .k-icon, .k-file .k-icon {
+  position: relative !important;
+}
+
+/* kendo timeline: estilo de fuentes para sus títulos */
+
+.k-timeline-card .k-card .k-card-title {
+  line-height: normal;
+  font-weight: 400;
+}
+
+.k-timeline-card .k-card .k-card-subtitle {
+  font-weight: bold;
+}
+
+/* botones de grilla kendo (agregar/cancelar/guardar), se les cambia el color para que se vean como los botones
+  bootstrap con los mismos tonos para agregar (primary), guardar (success), cancelar (warning) y eliminar (danger)
+*/
+
+.k-grid-add {
+  background-color: var(--tblr-primary) !important
+  color: var(--tblr-white) !important
+}
+
+.k-grid-save-changes {
+  background-color: var(--tblr-success) !important
+  color: var(--tblr-white) !important
+}
+
+.k-grid-cancel-changes {
+  background-color: var(--tblr-warning) !important
+  color: var(--tblr-white) !important
+}
+
+.k-grid-delete {
+  background-color: var(--tblr-danger) !important
+  color: var(--tblr-white) !important
+}
+
+/* botones kendo en grilla: se les agrega la misma sombra que tienen los botones bootstrap cuando reciben foco */
+.k-grid .k-button:hover, .k-grid .k-button:focus, .k-grid .k-button:active {
+  box-shadow: inset 0px 0px 16px 0px rgba(210,210,210,0.5);
+}
+
+
+/* ajustes para pantallas pequeñas */
+@media (max-width: 575.98px) {
+  /* textbox para filtrar en grilla Kendo, se reduce su ancho */
+  .k-grid .k-header .k-grid-search {
+    width: 12.4em;
+  }
+
+  /* hint de "arrastre aqui los archivos" de un kendo upload */
+  .k-dropzone-hint {
+    display: none;
+  }
+
+  /* campos de form en encabezado de grillas kendo (generalmente en toolbar), se le quitan sus márgenes laterales */
+  .k-header .form-group {
+    margin: auto 0;
+  }
+
+  /* botones en toolbar de grilla kendo o en botoneras bootstrap: se amplían sus rellenos laterales para que se vean más cuadrados */
+  .k-header .btn, .btn-toolbar .btn {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* íconos font-awesome en botones: generalmente se despliegan a la izquierda de un <span>, que en este tamaño se
+    hace invisible, por lo que se les quita el margen derecho ya que su <span> no se muestra
+  */
+  .k-button .fas, .btn:not(.btn-link) i {
+    margin-right: 0;
+  }
+
+  /* timeline kendo: se reducen sus márgenes y relleno, que son muy grandes a resolución normal */
+
+  .k-timeline-vertical.k-timeline-alternating {
+    padding-left: 2px;
+  }
+
+  .k-timeline-vertical.k-timeline-alternating {
+    padding-left: 2px;
+  }
+
+  .k-timeline-horizontal, .k-timeline-vertical {
+    padding: 0 2px;
+  }
+
+    .k-timeline-vertical .k-timeline-card .k-card {
+      width: auto;
+    }
+
+      .k-timeline-vertical .k-timeline-card .k-card .k-card-title .k-event-title {
+        white-space: normal;
+        font-size: 90%;
+      }
+}
+
+/* altura de un kendo switch: se fija para que coincida con la altura de un campo form en BS */
+.k-switch-container {
+  height: 29.69px;
+}
+
+/* clase aplicada a una columna de grilla kendo que contendrá botones de comando, donde se quiere tener el mismo
+  tamaño para todos sus botones
+*/
+.botones-comando {
+  text-overflow: clip !important;
+}
+
+  /* botones de comando dentro de una celda .botones-comando */
+  .botones-comando .k-button,
+  .botones-comando .btn,
+  .botones-comando button {
+    display: block;
+    width: 100%;
+  }
+
+/* 
+  ajustar apariencia de botones Bootstrap en toolbar de grillas Kendo, para que se vean similares a los
+  botones Kendo nativos (clase .k-button)
+*/
+.k-grid-toolbar .btn {
+  line-height: 1.5;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* en las columnas de grilla que tienen botones, queremos mostrarlos apilados y ocupando el ancho de la celda */
+.k-grid .k-command-cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.k-grid .k-command-cell .k-button {
+  display: block;
+  margin-left: 0 !important;
+  width: 100%;
+  margin-inline-start: 0 !important;
+  margin-bottom: 0.5em;
+}
+
+/******************************************************************************************************
+  el tamaño del contenido de los editores Kendo está desajustado cuando se usan dentro de un "input-group-sm"
+  así que se modifica el tamaño de sus botones e <input> internos para que se vean correctamente
+*************************************************************************************************************/
+
+/* botón dentro de un editor (dropdownlist, combobox, datepicker, etc) */
+.input-group-sm .k-input-button.k-button {
+  padding-top: 0;
+  padding-bottom: 0;
+  height: 1.25em;
+  width: 1.25em;
+}
+
+/* editor kendo dentro de la clase de tamaño medio */
+.input-group-md .k-input-button.k-button {
+  padding-top: 0;
+  padding-bottom: 0;
+  height: 1.45em;
+  width: 1.45em;
+}
+
+/* <input> dentro de un <span> de editor kendo */
+.input-group-sm input.k-input-inner {
+  height: 20px;
+}
+
+.input-group-md input.k-input-inner {
+  height: 24px;
+}
+
+/* botones spinner dentro de un editor Kendo */
+.input-group-sm .k-input-spinner.k-spin-button {
+  margin-top: -0.15em !important;
+  width: 28px;
+}
+.input-group-sm .k-input-spinner .k-button {
+  width: auto;
+}
+
+.input-group-md .k-input-spinner.k-spin-button {
+  margin-top: -0.05em !important;
+  width: 34px;
+}
+.input-group-md .k-input-spinner .k-button {
+  width: auto;
+}
+
+/* editores kendo que han sido marcados como read-only, se usa el mismo estilo que la clase .k-picker-solid */
+.input-group-sm .k-input:has(input:read-only) {
+  border-color: #e4e7eb;
+  color: #212529;
+  background-color: #e4e7eb;
+}
+
+.input-group-md .k-input:has(input:read-only) {
+  border-color: #e4e7eb;
+  color: #212529;
+  background-color: #e4e7eb;
+}
+
+/* por alguna razón los íconos en los botones nativos de una grilla Kendo aparecen recortados, así que se usa
+  un min-width para evitar el recorte
+*/
+html body .k-grid tbody .k-button-icon {
+  min-width: 1em !important;
+}
+
+/* kendo asigna "inherited" como color a los <a> dentro de una grilla, con esta regla se pide que use el mismo
+  color de botón del tema actual
+*/
+.k-grid .k-grid-toolbar a {
+  color: var(--tblr-btn-color-text);
+}
+
+/* el botón "Seleccione" que aparece en kendo upload tiene un margen derecho demasiado amplio, se reduce a 0.25em */
+/*.k-upload .k-upload-button {
+  margin-right: 0.25em !important;
+}*/
+
+/* en el kendo BreadCrumb los enlaces no debieran estar subrayados, y la kendo 2023.1.425 rompe eso así que se fuerza */
+.k-breadcrumb-link,
+.k-breadcrumb-root-link,
+.k-breadcrumb-link:hover,
+.k-breadcrumb-root-link:hover{
+  text-decoration: none !important;
+}
+
+/* kendo 2023.1.425 ya no quita el borde sombreado a los <input> internos de sus editores, así que se fuerza que se elimine ese borde o se verá duplicado */
+.form-control.k-input-inner:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+/* kendo 2023.1.425 define varias propiedades "flexbox" para estas clases, pero su "display" sigue siendo "block", por lo que no tienen efecto. Se corrige
+  cambiando por display:flex */
+.k-input-value-text,
+.k-list-item-text {
+  display: flex;
+}
+
+.k-list-item-text{
+  flex:1 1 auto;
+}
+
+/* Estilos de Kendo Switch que están "ausentes" del tema Bootstrap y que configuran el despliegue de los textos dentro del switch "ON" y "OFF" */
+
+.k-switch-label-on, .k-switch-label-off {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.k-switch-off .k-switch-label-on {
+  color: transparent;
+  display: none;
+}
+
+.k-switch-off .k-switch-label-off {
+  color: #424242;
+  display: inline;
+}
+
+.k-switch-on .k-switch-label-off {
+  color: transparent;
+  display: none;
+}
+
+.k-switch-on .k-switch-label-on {
+  color: white;
+  display: inline;
+}
+
+.k-switch-lg .k-switch-label-on {
+  left: 8px;
+  font-size: 9px !important;
+}
+
+.k-switch-lg .k-switch-label-off {
+  right: 8px;
+  font-size: 9px !important;
+}
+
+.k-switch-sm .k-switch-label-on {
+  left: 4px;
+}
+
+.k-switch-sm .k-switch-label-off {
+  right: 4px;
+}
+
+.k-switch-md .k-switch-label-on {
+  left: 6px;
+}
+
+.k-switch-md .k-switch-label-off {
+  right: 6px;
+}
+
+.k-switch-sm[dir="rtl"] .k-switch-label-on,
+[dir="rtl"] .k-switch-sm .k-switch-label-on,
+.k-rtl .k-switch-sm .k-switch-label-on {
+  left: auto;
+  right: 4px;
+}
+
+.k-switch-sm[dir="rtl"] .k-switch-label-off,
+[dir="rtl"] .k-switch-sm .k-switch-label-off,
+.k-rtl .k-switch-sm .k-switch-label-off {
+  right: auto;
+  left: 4px;
+}
+
+.k-switch-md[dir="rtl"] .k-switch-label-on,
+[dir="rtl"] .k-switch-md .k-switch-label-on,
+.k-rtl .k-switch-md .k-switch-label-on {
+  left: auto;
+  right: 6px;
+}
+
+.k-switch-md[dir="rtl"] .k-switch-label-off,
+[dir="rtl"] .k-switch-md .k-switch-label-off,
+.k-rtl .k-switch-md .k-switch-label-off {
+  right: auto;
+  left: 6px;
+}
+
+.k-switch-lg[dir="rtl"] .k-switch-label-on,
+[dir="rtl"] .k-switch-lg .k-switch-label-on,
+.k-rtl .k-switch-lg .k-switch-label-on {
+  left: auto;
+  right: 8px;
+}
+
+.k-switch-lg[dir="rtl"] .k-switch-label-off,
+[dir="rtl"] .k-switch-lg .k-switch-label-off,
+.k-rtl .k-switch-lg .k-switch-label-off {
+  right: auto;
+  left: 8px;
+}
+
+/*  RESUELTO EN kendo 2023.1.425
+
+
+/* el line-height de tabler a los form-control desajusta la altura de los editores <input> internos de 
+  los controles kendo, se fija en 20px que es el valor que los <input class='form-control'> normales tienen 
+
+.k-input-md .k-input-inner,
+.k-picker-md .k-input-inner {
+  line-height: 20px !important;
+}
+
+
+/* .k-treeview-toggle tiene un margin-left de -16px que oculta los handles para colapsar/expandir los elementos
+  en la raiz del treeview
+
+.k-treeview-toggle {
+  margin-left: 0 !important;
+}
+*/
+
+/* panel donde se mostrarán avisos usando el método sigob$.mostrarAviso */
+
+.panel-avisos {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20000;
+  text-align: center;
+  vertical-align: middle;
+  display: none;
+  font-size: 11pt;
+  -webkit-box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+  -moz-box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+  box-shadow: 0px 10px 10px rgba(50, 50, 50, 0.6);
+}
+
+  .panel-avisos > div {
+    border-width: 2px;
+    -moz-border-radius: 0 !important;
+    -webkit-border-radius: 0 !important;
+    border-radius: 0 !important;
+    margin-bottom: 0 !important;
+    background: var(--tblr-alert-color);
+    height: 100%;
+  }
+
+    .panel-avisos > div > i.fas {
+      float: left;
+    }
+
+    .panel-avisos > div > button.close {
+      float: right;
+    }
+
+  .panel-avisos span {
+    display: block;
+    line-height: 22px;
+    margin: 0 auto;
+    padding: 6px;
+  }
+
+  .panel-avisos ul {
+    display: table;
+    margin: 0 auto;
+  }
+
+    .panel-avisos ul > li {
+      text-align: left;
+    }
+
+/* botones de comando en una toolbar, dentro de un input-group deben aumentar su altura */
+.k-grid-toolbar .input-group > button {
+  line-height: 1.65;
+}
+
+/* se da un color "primary" de fondo al título de una modal Kendo */
+.k-window-titlebar {
+  color: var(--tblr-white) !important;
+  background-color: var(--tblr-primary) !important;
+  padding: 0.5rem 1rem !important;
+}
+
+/* se quita el espaciamiento y se asigna un color de fondo al contenido de una modal Kendo */
+.k-window-content:not(.k-dialog-content) {
+  background-color: var(--tblr-body-bg) !important;
+}
+
+  .k-window-content:not(.k-dialog-content):not(.k-popup-edit-form) {
+    padding: 0 !important;
+    border: 0;
+  }
+
+/* se ajusta el espaciamiento al contenido de una modal Kendo que se usa como popup de edición */
+.k-window-content.k-popup-edit-form {
+  padding: 2rem 1rem !important;
+}
+
+/* se ajusta el ancho de una zona de edición al contenido de una modal Kendo que se usa como popup de edición */
+.k-window-content .k-edit-form-container {
+  width: auto !important;
+}
+
+
+/* 
+  Se modifica el aspecto de la modal dentro del formulario de autenticación
+  para impedir se visualicen los elementos del esquema principal
+*/
+@media (min-width: 992px) {
+  #frmLogin .modal-lg, #frmLogin .modal-xl {
+    max-width: 100% !important;
+  }
+}
+
+@media (min-width: 576px) {
+  #frmLogin .modal-dialog {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+}
+
+#frmLogin .modal-dialog {
+  width: auto;
+  margin: 0 !important;
+  pointer-events: none;
+}
+
+.link,
+.font-weight-medium,
+.nav-link-title {
+}
+
+/* configurar estilo para uso de tabs usando ul>li>a.nav-link para que al asignar la clase active se resalte el a.nav-link */
+@media (min-width: 768px) {
+  .navbar-light .nav-link.active:after,
+  navbar-light .nav-link.active:after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.25rem;
+    border: 0 solid #206bc4;
+    border-bottom-width: 2px;
+  }
+}
+/* Forzar que el popover y su flecha estén por encima del kendoWindow */
+.popover {
+  z-index: 10560 !important; /* más alto que el backdrop de Kendo */
+}
+
+.popover-arrow {
+  z-index: 10561 !important;
+}
+/* Asegurar que los popups de Kendo se muestren por encima de otros elementos */
+.k-animation-container, .k-popup {
+  z-index: 1050 !important;
+}
+
+/* Fallback a tema oscuro cuando el usuario lo prefiere y no se ha definido */
+@media (prefers-color-scheme: dark) {
+  html[data-bs-theme="light"] .k-grid tr td,
+  html[data-bs-theme="light"] .k-link {
+    color: #e2e8f0 !important;
+  }
+}
+
