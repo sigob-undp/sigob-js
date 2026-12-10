@@ -52,6 +52,11 @@ html[data-bs-theme="dark"]:root {
     border-end-end-radius: var(--kendo-border-radius-xxl) !important;
 }
 
+/* KENDO FORM: se agrega padding interno a los formularios dentro de ventanas Kendo */
+.k-window-content > .k-form {
+  padding: 1rem;
+}
+
 .k-window-titleless .k-window-content > .card-header:first-child {
   border-radius: var(--kendo-border-radius-xxl) var(--kendo-border-radius-xxl) 0 0 !important;
 }

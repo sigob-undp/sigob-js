@@ -52,6 +52,14 @@ i.fal {
 }
 
 
+/* Tabler asigna 100% a max-width para los elementos img, y eso afecta varias imágenes y componentes, entre ellos el kendo Map */
+
+img {
+  max-width: unset !important;
+}
+
+
+
 /* panel donde se mostrarán avisos usando el método sigob$.mostrarAviso */
 
 .panel-avisos {
