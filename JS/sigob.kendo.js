@@ -135,38 +135,6 @@ var sigob$ = (function (sigob$, $, kendo) {
   };
 
   /**
-   * Sobrecarga de método _navigate de kendo.History
-   * Ajusta el comportamiento cuando se intenta navegar a la misma URL actual
-   * @param {string} to - URL de destino
-   * @param {boolean} silent - Si es silencioso, no dispara eventos
-   * @param {Function} callback - Función de callback
-   */
-  kendo.History.prototype._navigate = function (to, silent, callback) {
-    const adapter = this.adapter;
-    const normalizedTo = adapter.normalize(to);
-    
-    if (this.current === normalizedTo || this.current === decodeURIComponent(normalizedTo)) {
-      const e = {
-        sender: this,
-        continuar: false // opción original de Kendo.History: cancelar la operación
-      };
-      this.trigger(SAME, e);
-
-      if (!e.continuar) {
-        return;
-      }
-    }
-    
-    if (!silent && this.trigger(CHANGE, { url: normalizedTo, decode: false })) {
-      return;
-    }
-    
-    this.current = normalizedTo;
-    callback.call(this, adapter);
-    this.historyLength = adapter.length();
-  };
-
-  /**
    * Sobrecarga a método _ajaxRequest de kendo.ui.Window
    * Procesa el contenido obtenido vía AJAX con sigob$.Textos para traducción
    * @param {Object} options - Opciones para la petición AJAX

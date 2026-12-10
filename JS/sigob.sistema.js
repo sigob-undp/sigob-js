@@ -228,6 +228,186 @@ var sigob$ = (function (sigob$, window, $) {
   })();
 
   /**
+   * @namespace Dispositivo
+   * @description Utilidades para recopilar metadata del navegador y manejar la huella local del dispositivo.
+   */
+  sigob$.Dispositivo = (() => {
+    const LLAVE_HUELLA = "#sigob.huella.dispositivo#";
+
+    let _ubicacion = null; // Cache para la ubicación del dispositivo, evitando múltiples consultas
+
+    const _obtenerStorage = () => {
+      try {
+        const llavePrueba = "#sigob.storage.test#";
+        localStorage.setItem(llavePrueba, "1");
+        localStorage.removeItem(llavePrueba);
+        return localStorage;
+      } catch (_) {
+        return null;
+      }
+    };
+
+    const _normalizarValor = valor => {
+      if (valor === undefined || valor === null)
+        return "";
+
+      return String(valor);
+    };
+
+    return {
+      /**
+       * Obtiene la ubicación del dispositivo.
+       * @returns {Promise<Object>} Objeto con la información de ubicación.
+       */
+      obtenerUbicacion: async () => {
+        // Si ya se obtuvo la ubicación previamente, devolverla desde la cache para evitar múltiples consultas
+        if (_ubicacion) {
+          return _ubicacion;
+        }
+
+        // 1. Intentar con la API nativa del navegador (requiere permiso del usuario, pero ofrece mayor precisión)
+        if ("geolocation" in navigator) {
+          try {
+            const posicion = await new Promise((resolve, reject) => {
+              navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                timeout: 5000
+              });
+            });
+
+            // Extraer latitud, longitud y precisión del objeto de posición
+            const { latitude, longitude, accuracy } = posicion.coords;
+
+            // Inicializar las variables de texto geográfico
+            let ciudad = null;
+            let pais = null;
+
+            // Segunda llamada: Geocodificación inversa con OpenStreetMap (Nominatim)
+            try {
+              const urlMapa = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`;
+              const respuestaGeo = await fetch(urlMapa, {
+                headers: {
+                  // Nominatim pide un User-Agent para identificar la aplicación que hace la consulta
+                  'User-Agent': 'SIGOB/2026.0/' + sigob$.id
+                }
+              });
+
+              if (respuestaGeo.ok) {
+                const datosGeo = await respuestaGeo.json();
+                const info = datosGeo.address;
+
+                // OpenStreetMap puede variar el nombre de la ciudad según la región
+                ciudad = info.city || info.town || info.village || info.suburb || info.state;
+                pais = info.country_code.toLowerCase(); // Convertir a minúsculas para consistencia
+              }
+            } catch (errorGeo) {
+              console.warn("Coordenadas obtenidas, pero falló la conversión a ciudad/país:", errorGeo);
+            }
+
+            _ubicacion = {
+              metodo: "geolocation",
+              latitud: latitude,
+              longitud: longitude,
+              precision: accuracy,
+              ciudad: ciudad,
+              pais: pais
+            };
+
+            return _ubicacion;
+          } catch (error) {
+            console.warn("Ubicación por navegador denegada o expirada. Intentando por IP...");
+          }
+        } else {
+          console.warn("El navegador no soporta Geolocation API. Intentando por IP...");
+        }
+
+        // 2. Fallback: Ubicación por IP (Baja precisión usando un API gratuito de geolocalización por IP)
+        try {
+          const respuesta = await fetch("https://ipapi.co/json/");
+          if (!respuesta.ok) throw new Error("Error al consultar el servicio de IP");
+
+          const datos = await respuesta.json();
+
+          _ubicacion = {
+            metodo: "ip",
+            latitud: datos.latitude,
+            longitud: datos.longitude,
+            precision: null, // La IP no provee un radio de precisión exacto
+            ciudad: datos.city,
+            pais: datos.country_code.toLowerCase() // Convertir a minúsculas para consistencia
+          };
+
+          return _ubicacion;
+        } catch (error) {
+          console.error("No se pudo determinar la ubicación del usuario. Ambos métodos fallaron:", error);
+          _ubicacion = null; // Asegurar que la ubicación quede como null si ambos métodos fallan
+
+          return null;
+        }
+      },
+
+      /**
+       * Obtiene el valor de huella guardado en localStorage.
+       * @returns {string} Huella actual o cadena vacía si no existe.
+       */
+      obtenerHuellaLocal: () => {
+        const storage = _obtenerStorage();
+        return storage ? (_normalizarValor(storage.getItem(LLAVE_HUELLA))) : "";
+      },
+
+      /**
+       * Guarda una huella de dispositivo en localStorage.
+       * @param {string} huella - Huella a guardar.
+       */
+      guardarHuellaLocal: huella => {
+        const storage = _obtenerStorage();
+
+        if (!storage) {
+          return;
+        }
+
+        if (!huella) {
+          storage.removeItem(LLAVE_HUELLA);
+          return;
+        }
+
+        storage.setItem(LLAVE_HUELLA, String(huella));
+      },
+
+      /**
+       * Recopila datos de entorno del navegador para identificación de dispositivo.
+       * @returns {Object} Perfil del dispositivo y navegador actual.
+       */
+      obtenerPerfil: async () => {
+        const parser = new UAParser();
+        const resultado = parser.getResult();
+
+        let zonaHoraria = "";
+
+        try {
+          zonaHoraria = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        } catch {
+          zonaHoraria = "";
+        }
+
+        const ubicacion = await sigob$.Dispositivo.obtenerUbicacion().catch(() => null);
+
+        return {
+          userAgent: _normalizarValor(resultado.ua),
+          navegador: _normalizarValor(resultado.browser.name),
+          sistemaOperativo: _normalizarValor(resultado.os.name),
+          plataforma: _normalizarValor(resultado.device.type || "desktop"),
+          zonaHoraria: _normalizarValor(zonaHoraria),
+          latitud: _normalizarValor(ubicacion ? ubicacion.latitud : null),
+          longitud: _normalizarValor(ubicacion ? ubicacion.longitud : null),
+          ciudad: _normalizarValor(ubicacion ? ubicacion.ciudad : null),
+          pais: _normalizarValor(ubicacion ? ubicacion.pais.toLowerCase() : null)
+        };
+      }
+    };
+  })();
+
+  /**
    * @namespace Sistema
    * @description Representación del sistema Web en ejecución
    */
@@ -250,6 +430,10 @@ var sigob$ = (function (sigob$, window, $) {
     let _timer = null;
     /** @type {string} Identificador único de sistema */
     let _IDENTIFICADOR_;
+    /** @type {Array<Function>} Callbacks registrados para ejecutar cuando terminen los recursos diferidos */
+    let _callbacksDiferidos = [];
+    /** @type {boolean} Indica si los recursos diferidos ya terminaron de cargarse */
+    let _recursosDiferidosCargados = false;
 
     /**
      * @function setIntervalAsync 
@@ -437,14 +621,24 @@ var sigob$ = (function (sigob$, window, $) {
 
     /**
      * @function _cargarRecursos
-     * @description Carga recursos CSS y JS dinámicamente
+     * @description Carga recursos CSS y JS críticos dinámicamente.
+     * Los scripts marcados con diferido:"true" en recursos.json se omiten aquí
+     * y se cargarán en segundo plano después de que la aplicación esté activa.
      * @returns {Promise<void>}
      * @private
      */
     const _cargarRecursos = async () => {
       _head = document.head; // Obtener referencia al elemento HEAD una sola vez
 
-      if (_DEBUG) console.log("cargando recursos", Date.now());
+      if (_DEBUG) console.log("cargando recursos críticos", Date.now());
+
+      // Separar los JS en críticos (diferido !== true) y diferidos (diferido === true)
+      const jsCriticos = _recursos.js.filter(js => (typeof js === 'string') || js.diferido !== true);
+      const jsDiferidos = _recursos.js.filter(js => (typeof js !== 'string') && js.diferido === true);
+
+      if (_DEBUG && jsDiferidos.length) {
+        console.log(`${jsDiferidos.length} script(s) diferido(s) se cargarán en background`, Date.now());
+      }
 
       try {
         // Cargar primero todos los CSS en paralelo para optimizar
@@ -454,18 +648,79 @@ var sigob$ = (function (sigob$, window, $) {
         _progreso.valor += _recursos.css.length * 2;
         _progreso.val(_progreso.valor);
 
-        // Cargar los JS en orden secuencial 
+        // Cargar los JS críticos en orden secuencial
         // (es necesario para mantener las dependencias entre scripts)
-        for (const js of _recursos.js) {
+        for (const js of jsCriticos) {
           await _cargarScript(js); // Aquí es importante mantener el orden secuencial
           _progreso.valor += 2;
           _progreso.val(_progreso.valor);
         }
 
-        if (_DEBUG) console.log("fin carga recursos", Date.now());
+        if (_DEBUG) console.log("fin carga recursos críticos", Date.now());
       } finally {
         // Soltar referencia para evitar memory leaks
         _head = null; // Importante: liberar la referencia para evitar memory leaks
+      }
+
+      // Guardar los diferidos para que _cargarRecursosDiferidos los procese luego
+      _recursos._jsDiferidos = jsDiferidos;
+    };
+
+    /**
+     * @function _cargarRecursosDiferidos
+     * @description Carga en segundo plano los scripts marcados con diferido:"true" en recursos.json.
+     * Se invoca después de que la aplicación ya está activa (splash oculto, funcion_inicio ejecutada).
+     * Al terminar notifica a los callbacks registrados vía sigob$.Sistema.alCargarDiferidos().
+     * @returns {Promise<void>}
+     * @private
+     */
+    const _cargarRecursosDiferidos = async () => {
+      const scripts = _recursos._jsDiferidos || [];
+
+      if (!scripts.length) {
+        _recursosDiferidosCargados = true;
+        _notificarDiferidos();
+        return;
+      }
+
+      if (_DEBUG) console.log(`iniciando carga de ${scripts.length} recurso(s) diferido(s)`, Date.now());
+
+      // Necesita _head para poder agregar los scripts al DOM
+      _head = document.head;
+
+      try {
+        for (const js of scripts) {
+          await _cargarScript(js);
+          if (_DEBUG) console.log(`recurso diferido cargado: ${js.url || js}`, Date.now());
+        }
+
+        if (_DEBUG) console.log("fin carga recursos diferidos", Date.now());
+      } catch (error) {
+        // Los errores en recursos diferidos se registran pero NO interrumpen la app
+        console.error("Error al cargar recurso diferido:", error);
+      } finally {
+        _head = null;
+        _recursosDiferidosCargados = true;
+        _notificarDiferidos();
+      }
+    };
+
+    /**
+     * @function _notificarDiferidos
+     * @description Ejecuta y limpia los callbacks registrados para cuando los recursos diferidos estén listos
+     * @private
+     */
+    const _notificarDiferidos = () => {
+      const callbacks = _callbacksDiferidos.splice(0); // Tomar todos y vaciar el arreglo
+
+      // ejecutar cada callback registrado, protegiendo con try/catch para evitar que errores en uno afecten a los demás
+      for (const cb of callbacks) {
+        try {
+          cb();
+        }
+        catch (e) {
+          console.error("Error en callback diferido:", e);
+        }
       }
     };
 
@@ -814,7 +1069,7 @@ var sigob$ = (function (sigob$, window, $) {
         sigob$.Sistema.id = _configuracion.id;
         sigob$.parametros.recursos = _recursos.config; // Configuración de recursos
 
-        // 4. Cargar textos, configuración y recursos
+        // 4. Cargar textos, configuración y recursos críticos
         await _cargarTextos();
         await _cargarConfiguracion();
         await _cargarRecursos();
@@ -847,6 +1102,9 @@ var sigob$ = (function (sigob$, window, $) {
 
         // 8. Inicializar rutas
         _inicializarRutas();
+
+        // 9. Obtener ubicación del dispositivo para perfilado (sin bloquear la carga del sistema)
+        await sigob$.Dispositivo.obtenerUbicacion();
 
         _progreso.val(100); // Proceso completo
       } catch (error) {
@@ -1035,7 +1293,7 @@ var sigob$ = (function (sigob$, window, $) {
             $.getJSON({ url: parametros.url_rutas, cache: false })
           ]);
 
-          // Preparar e inicializar el sistema
+          // Preparar e inicializar el sistema (carga recursos críticos)
           await _inicializarSistema({
             elementoHost: parametros.elemento_host,
             configuracion: configuracionGeneral,
@@ -1053,10 +1311,40 @@ var sigob$ = (function (sigob$, window, $) {
 
           // Llamar callback de inicio proporcionado por el usuario
           funcion_inicio();
+
+          // Lanzar la carga de recursos diferidos en background (fire-and-forget)
+          // Esto ocurre DESPUÉS de que funcion_inicio() fue llamada para no bloquear la UI
+          _cargarRecursosDiferidos();
         } catch (error) {
           console.error("Error de inicialización:", error);
           _mostrarErrorSplash(`Error al inicializar: ${error.message || error}`);
           throw new Error(`No fue posible inicializar el sistema: ${error.message || error}`);
+        }
+      },
+
+      /**
+       * @function onCargaRecursosDiferidos
+       * @description Registra un callback que se ejecutará cuando todos los recursos diferidos
+       * hayan terminado de cargarse. Si ya terminaron, el callback se ejecuta de inmediato.
+       * Útil para vistas que dependen de componentes Kendo no incluidos en el bundle core
+       * (e.g. Grid, Scheduler, Editor, Upload, Chart).
+       * @param {Function} callback - Función a ejecutar cuando los recursos diferidos estén listos
+       * @returns {void}
+       * @memberof Sistema
+       * @example
+       * sigob$.Sistema.onCargaRecursosDiferidos(() => {
+       *   // Aquí es seguro usar kendo.ui.Grid, kendo.ui.Scheduler, etc.
+       * });
+       */
+      onCargaRecursosDiferidos: function (callback) {
+        if (typeof callback !== 'function') return;
+
+        if (_recursosDiferidosCargados) {
+          // Ya terminaron: ejecutar de inmediato en el siguiente ciclo para consistencia
+          setTimeout(callback, 0);
+        } else {
+          // incluir el callback en la lista para que se ejecute cuando terminen de cargarse los recursos diferidos
+          _callbacksDiferidos.push(callback);
         }
       },
 

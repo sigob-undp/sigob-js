@@ -36,6 +36,7 @@ var sigob$ = (function (sigob$, window, $, moment, undefined) {
   const math = Math;
   const objectProto = Object.prototype;
   const hasOwnProperty = objectProto.hasOwnProperty;
+  const cachePaises = {};
 
   /**
    * Formatea una fecha con formato ISO sin zona horaria
@@ -57,8 +58,173 @@ var sigob$ = (function (sigob$, window, $, moment, undefined) {
       JSON.parse(JSON.stringify(value))
   }
 
-  // Funcionalidades de utilidad
+    const
+    // criterios de fecha predefinidos para búsqueda rápida
+    _periodoFijoFecha = {
+      HOY: 0,
+      AYER: 1,
+      ESTA_SEMANA: 2,
+      SEMANA_PASADA: 3,
+      ESTE_MES: 4,
+      MES_PASADO: 5,
+      ESTE_TRIMESTRE: 6,
+      TRIMESTRE_PASADO: 7,
+      ESTE_ANNO: 8,
+      ANNO_PASADO: 9
+    },
+    // textos de los criterios de fecha predefinidos
+    _textoPeriodoFijo = [
+      "{{Hoy}}",
+      "{{Ayer}}",
+      "{{Esta semana}}",
+      "{{Semana pasada}}",
+      "{{Este mes}}",
+      "{{Mes pasado}}",
+      "{{Este trimestre}}",
+      "{{Trimestre pasado}}",
+      "{{Este año}}",
+      "{{Año pasado}}"
+    ];
+
+
+  /**
+   * @namespace sigob$.Utiles
+   * @description Funciones de utilidad general para cualquier módulo o vista. No dependen de ningún módulo específico y no deberían
+   * depender de nada más que de librerías genéricas como jQuery o moment.
+   */
   sigob$.Utiles = {
+    /**
+     * Obtener las fechas de inicio y fin para un período fijo dado. Por ejemplo, para el período "Este mes", devuelve la fecha de
+     * inicio del mes actual y la fecha de fin del mes actual.
+     * @param {*} periodo 
+     * @returns {Array} Array con dos elementos: [fechaInicio, fechaFin] para el período fijo dado
+     */
+    obtenerFechasPeriodoFijo: function (periodo) {
+      let _inicio, _fin,
+        _hoy = moment();
+
+      // usando la biblioteca moment, obtener las fechas de inicio y fin para el período fijo
+      switch (Number(periodo)) {
+        case _periodoFijoFecha.HOY:
+          _inicio = _hoy.startOf("day");
+          _fin = _hoy.clone().endOf("day");
+          break;
+
+        case _periodoFijoFecha.AYER:
+          _inicio = _hoy.subtract(1, "days").startOf("day");
+          _fin = _inicio.clone().endOf("day");
+          break;
+
+        case _periodoFijoFecha.ESTA_SEMANA:
+          _inicio = _hoy.weekday(1).startOf("day");
+          _fin = _hoy.clone().weekday(7).endOf("day");
+          break;
+
+        case _periodoFijoFecha.SEMANA_PASADA:
+          _inicio = _hoy.subtract(1, "week").weekday(1).startOf("day");
+          _fin = _inicio.clone().weekday(7).endOf("day");
+          break;
+
+        case _periodoFijoFecha.ESTE_MES:
+          _inicio = _hoy.startOf("month");
+          _fin = _hoy.clone().endOf("month");
+          break;
+
+        case _periodoFijoFecha.MES_PASADO:
+          _inicio = _hoy.subtract(1, "month").startOf("month");
+          _fin = _inicio.clone().endOf("month");
+          break;
+
+        case _periodoFijoFecha.ESTE_TRIMESTRE:
+          _inicio = _hoy.startOf("quarter");
+          _fin = _hoy.clone().endOf("quarter");
+          break;
+
+        case _periodoFijoFecha.TRIMESTRE_PASADO:
+          _inicio = _hoy.subtract(1, "quarter").startOf("quarter");
+          _fin = _inicio.clone().endOf("quarter");
+          break;
+
+        case _periodoFijoFecha.ESTE_ANNO:
+          _inicio = _hoy.startOf("year");
+          _fin = _hoy.clone().endOf("year");
+          break;
+
+        default:// case _periodoFijoFecha.ANNO_PASADO:
+          _inicio = _hoy.subtract(1, "year").startOf("year");
+          _fin = _inicio.clone().endOf("year");
+          break;
+      }
+
+      return [_inicio, _fin];
+    },
+
+    /**
+     * Obtener un título legible para un período fijo dado, incluyendo las fechas de inicio y fin formateadas. Por ejemplo,
+     * para el período "Este mes", devuelve "Este mes (01/09/2025 - 30/09/2025)".
+     * @param {*} periodo 
+     * @returns {string} Título legible para el período fijo dado
+     */
+    obtenerTituloPeriodoFijo: function (periodo) {
+      periodo = Number(periodo);
+
+      // si el período no es un período fijo válido, devolver una cadena vacía
+      if (periodo < _periodoFijoFecha.HOY || periodo > _periodoFijoFecha.ANNO_PASADO)
+        return "";
+
+      // obtener las fechas de inicio y fin para el período fijo y el texto del período fijo
+      let [_inicio, _fin] = this.obtenerFechasPeriodoFijo(periodo);
+
+      let _titulo = _textoPeriodoFijo[periodo];
+
+      switch (periodo) {
+        // para hoy y ayer, mostrar solo la fecha de inicio, ya que el inicio y el fin son el mismo día
+        case _periodoFijoFecha.HOY:
+        case _periodoFijoFecha.AYER:
+          return `${_titulo} (${_inicio.format("L")})`;
+
+        default:// para el resto de los períodos fijos, mostrar las fechas de inicio y fin como un rango
+          return `${_titulo} (${_inicio.format("L")} - ${_fin.format("L")})`;
+      }
+    },
+
+    periodoFijoFecha: _periodoFijoFecha,
+    textoPeriodoFijo: _textoPeriodoFijo,
+
+    /**
+     * Obtener la lista de países según la cultura actual del sistema.
+     * Utiliza un caché para evitar solicitudes repetidas.
+     * @returns {Promise<Array>} Lista de países
+     */
+    obtenerListaPaises: async () => { 
+      // obtener la cultura actual del sistema y extraer los dos primeros caracteres (código de país)
+      const culturaActual = sigob$.Sistema.cultura.substr(0, 2);
+
+      // si ya se ha obtenido la lista de países para la cultura actual, devolverla desde el caché
+      if (cachePaises[culturaActual]) {
+        return cachePaises[culturaActual];
+      }
+
+      // construir la URL para obtener la lista de países en formato JSON según la cultura actual
+      const url = sigob$.parametros.recursos.$sigob + `/json/paises.${culturaActual}.json`;
+
+      try {
+        const respuesta = await fetch(url);
+        if (!respuesta.ok) {
+          throw new Error(`Error al obtener la lista de países: ${respuesta.statusText}`);
+        }
+        const paises = await respuesta.json();
+
+        // almacenar la lista de países en el caché para la cultura actual y devolverla
+        cachePaises[culturaActual] = paises;
+        
+        return paises;
+      }
+      catch (error) {
+        sigob$.AJAX.errorHandler(error);
+      }
+    },
+    
     /**
      * Obtener una clave de datos normalizada a partir de una URL
      * @param {string} url - URL a normalizar

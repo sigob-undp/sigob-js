@@ -167,25 +167,31 @@ var sigob$ = (function (sigob$, $, kendo, lifecycle) {
     // se inscribe un evento para detectar los cambios en el estado de visibilidad de la página de la aplicación, que permite reaccionar
     // cuando el usuario cierra la aplicación sin cerrar sesión (cerrar el navegador, cerrar la pestaña del navegador, cambiar la url
     // de navegación a otro sitio, recargar la aplicación, etc)
-    lifecycle.addEventListener('statechange', e => {
+    lifecycle.addEventListener('statechange', async e => {
       if (lifecycle.state === "terminated") {
-        sigob$.Sesion.abandonar(); // el usuario abandona el sistema
+        await sigob$.Sesion.abandonar(); // el usuario abandona el sistema
       }
       else {
         switch (e.newState) {
           case "terminated": // el usuario ha cerrado la aplicación (cierra el navegador, cierra la pestaña del navegador, cambia la url de navegación a otro sitio, recarga la aplicación, etc)
-            sigob$.Sesion.abandonar(); // el usuario abandona el sistema
+            await sigob$.Sesion.abandonar(); // el usuario abandona el sistema
             break;
 
           case "hidden": // el browser va a desactivar el sitio (el usuario minimizó la ventana del browser o se cambió a otra pestaña). Se pide a sigob$.AJAX que desactive el ciclo de renovación de sesión mientras se está inactivo
-            _self._refrescarSesion = true;
-            sigob$.AJAX.finalizarCicloRenovaciones();
+            if (sigob$.Sesion.activa()) {
+              _self._refrescarSesion = true;
+              sigob$.AJAX.finalizarCicloRenovaciones();
+            }
             break;
 
           case "active":
             if (_self._refrescarSesion) {
               _self._refrescarSesion = false;
-              sigob$.Sesion.renovar(true); // se pide a sigob$.Sesion renovar la sesión avisándole que se está despertando de un período de inactividad
+              const resultado = await sigob$.Sesion.renovar(true); // se pide a sigob$.Sesion renovar la sesión avisándole que se está despertando de un período de inactividad
+            
+              if (!resultado) { 
+                _self.mostrarLogin(); // si no se pudo renovar la sesión, se muestra el login
+              }
             }
             break;
         }
@@ -448,7 +454,11 @@ var sigob$ = (function (sigob$, $, kendo, lifecycle) {
           }
         });
 
-        // IMPORTANTE: ESTO REQUIERE EL AJUSTE A kendo.History.prototype REALIZADO EN SIGOB.KENDO.JS
+        _router.bind("init", e => { 
+          e.preventDefault();
+        });
+
+        // IMPORTANTE: ESTO REQUIERE EL AJUSTE A kendo.History.prototype REALIZADO EN kendo.router.js
         // se enlaza el evento "same" del History() interno de kendo para que cuando se intente navegar a la misma
         // dirección actual el History() no se interponga con el funcionamiento predeterminado de sigob$.Navegador
         kendo.history.bind("same", e => e.continuar = true);
@@ -456,7 +466,7 @@ var sigob$ = (function (sigob$, $, kendo, lifecycle) {
         // se define el método kendo.obtenerModeloActual, que devuelve el objeto JS asignado como modelo de la vista
         // actualmente cargada por sigob$.Navegador
         // IMPORTANTE: ESTO SE REQUIERE PARA QUE LOS AJUSTES EN EL PROCESO DE BINDING REALIZADOS A LA FUNCION
-        // parseOption(element, option) EN KENDO.ALL.JS FUNCIONEN CORRECTAMENTE.
+        // parseOption(element, option) EN kendo.binder.js FUNCIONEN CORRECTAMENTE.
         kendo.obtenerModeloActual = function () {
           return _vista_actual ? _vista_actual.modelo : null;
         };
@@ -504,9 +514,10 @@ var sigob$ = (function (sigob$, $, kendo, lifecycle) {
        */
       iniciarAplicacion: async function (url, funcion_inicio, ignorarVisitaAnterior) {
         let _url, _ruta;
+        let _visitaAnterior;
 
         if (!ignorarVisitaAnterior) {
-          const _visitaAnterior = JSON.parse(sessionStorage.getItem(LLAVE_URL + sigob$.id)); // ¿hay una url de última visita guardada?
+          _visitaAnterior = JSON.parse(sessionStorage.getItem(LLAVE_URL + sigob$.id)); // ¿hay una url de última visita guardada?
 
           if (_visitaAnterior) {
             _url = _visitaAnterior.url;
@@ -523,6 +534,20 @@ var sigob$ = (function (sigob$, $, kendo, lifecycle) {
 
         // función interna que ejecutará la lógica de inicio de aplicación
         const _llamarInicio = async (e = {}) => {
+
+          // si hay una url de última visita guardada, se espera a que se carguen todos los recursos diferidos antes de iniciar la aplicación. 
+          // Esto es importante porque si la vista de inicio necesita recursos diferidos, y el usuario presiona F5 o recarga la página, 
+          // entonces la vista de inicio se cargará antes de que los recursos diferidos estén disponibles, lo que puede causar errores. 
+          // Por eso se espera a que se carguen todos los recursos diferidos antes de iniciar la aplicación.
+          if (_visitaAnterior && _visitaAnterior.url) {
+            const semaforo = new sigob$.Semaforo();
+            await semaforo.ponerRojo();
+
+            sigob$.Sistema.onCargaRecursosDiferidos(() => semaforo.ponerVerde());
+
+            await semaforo.esperar();
+          }
+
           // esta condición se cumplirá si hay una url de última visita guardada y se ha dado una url de inicio en el parámetro "url". Si ese es el
           // caso, se pone la url de última visita guardada como parámetro en la llamada a la función de inicio, para que la misma sepa que este no
           // es un inicio en blanco, sino que se está regresando desde una visita previa (se presionó F5 o se cargó la url en la barra de direcciones)
@@ -897,7 +922,6 @@ var sigob$ = (function (sigob$, $, kendo, lifecycle) {
           return html;
         } catch (error) {
           sigob$.AJAX.errorHandler(error);
-          throw error;
         }
       },
 

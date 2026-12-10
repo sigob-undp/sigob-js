@@ -34,6 +34,7 @@ var sigob$ = (function (sigob$, $, kendo) {
 
   // Constantes y variables privadas
   const LLAVE_SESION = "#sigob.sesion#"; // clave usada para guardar datos de sesión en almacén sessionStorage
+  const LLAVE_OTP_PENDIENTE = "#sigob.otp.pendiente#"; // clave usada para guardar contexto de OTP pendiente en sessionStorage
   const _semaforo = new sigob$.Semaforo(); // semáforo global para coordinar accesos concurrentes
 
   /**
@@ -95,6 +96,7 @@ var sigob$ = (function (sigob$, $, kendo) {
       token: null, // token JWT que identifica la sesión
       tokenRenovacion: null, // token JWT para refrescar sesión de usuario
       usuario: { ..._usuarioBase }, // datos de un usuario SIGOB válido
+      otpPendiente: null, // contexto temporal cuando el backend requiere OTP para completar el login
 
       /**
        * Retorna si hay una sesión activa
@@ -102,6 +104,14 @@ var sigob$ = (function (sigob$, $, kendo) {
        */
       activa: function () {
         return _self.get("token") != null; // se usa _self.get() para que sea observable
+      },
+
+      /**
+       * Retorna si hay un flujo OTP pendiente de completar.
+       * @returns {boolean} Verdadero si existe OTP pendiente.
+       */
+      hayOTPpendiente: function () {
+        return !!_self.get("otpPendiente");
       },
 
       /**
@@ -115,110 +125,255 @@ var sigob$ = (function (sigob$, $, kendo) {
        * {
        *  token:"token JWT",
        *  usuario: {} // objeto con datos de usuario de la sesión
-       *  error: "mensaje de error en caso de que no pueda iniciar"
+       *  error: "mensaje de error en caso de que no pueda iniciar",
+       *  requiere_otp: true/false // flag que indica si el backend requiere completar un proceso OTP para iniciar sesión
        * }
        * @returns {Promise<Object>} Promesa con el resultado de la operación. Si tiene éxito, llenará los datos del token JWT y el usuario de sesión.
-       * La promesa devuelta cargará un objeto de respuesta con los detalles de la respuesta:
+       * La promesa devuelta cargará un objeto de respuesta con los detalles del resultado de la operación:
        * {
        *   ok: "true o false",
        *   error: "mensaje de error"
        * }
        */
-      iniciar: function (credenciales, url) {
+      iniciar: async function (credenciales, url) {
         _self.set("token", null); // no hay sesión iniciada
 
         url = url || `${sigob$.parametros.url_servicio}usuario/iniciarsesion`;
 
-        // objeto que contendrá detalles de la respuesta
-        const _respuesta = {
+        // objeto que contendrá detalles del resultado de la operación, y que se devolverá en la promesa
+        const _resultado = {
           ok: false,
-          error: null
+          error: null,
+          otpRequerido: false,
+          contextoOTP: null
         };
 
+        const _credenciales = { ...(credenciales || {}) };
+        const _perfilDispositivo = await sigob$.Dispositivo.obtenerPerfil() || {};
+
+        _credenciales.Dispositivo = _perfilDispositivo;
+        _credenciales.Dispositivo.huellaIdentificacion = sigob$.Dispositivo.obtenerHuellaLocal() || "";
+
+        const _headers = {
+          [sigob$.AJAX.SIGOB_LOGIN]: "true", // marcar la llamada remota para que en caso de que el sitio sea controlado por un ServiceWorker, el mismo sepa el tipo de llamada que se desea realizar
+          [sigob$.AJAX.SIGOB_HUELLA]: _credenciales.Dispositivo.huellaIdentificacion
+        };
+
+        try {
+          const respuesta = await $.post({
+            url,
+            headers: _headers,
+            data: JSON.stringify(_credenciales),
+            contentType: "application/json; charset=utf-8",
+            cache: false
+          });
+
+          // Si el backend indica que se requiere OTP, se guarda el contexto temporal de OTP pendiente y se notifica a los suscritos al
+          // evento "otpRequerido"
+          const otpRequerido = !!respuesta?.requiere_otp;
+
+          if (otpRequerido) {
+            const contextoOTP = {
+              usuario: _credenciales.Usuario,
+              dispositivo: _credenciales.Dispositivo
+            };
+
+            _self.set("otpPendiente", contextoOTP);
+            sessionStorage.setItem(LLAVE_OTP_PENDIENTE, JSON.stringify(contextoOTP));
+
+            _resultado.otpRequerido = true;
+            _resultado.contextoOTP = contextoOTP;
+
+            _self.trigger("otpRequerido", {
+              respuesta: respuesta,
+              contexto: contextoOTP
+            });
+
+            // se resuelve la promesa indicando que se requiere OTP, para que el flujo de login pueda continuar con la verificación del código OTP
+            return _resultado;
+          }
+
+          if (respuesta.token) {
+            const e = {
+              cancelar: false,
+              mensaje: null,
+              usuario: respuesta.usuario,
+              perfil: respuesta.perfil
+            };
+
+            // se notifica a los suscritos que la sesión se está iniciando con la respuesta devuelta por
+            // el servidor. Los suscritos pueden cancelar el inicio de sesión si las credenciales
+            // devueltas no cumplen cierta condición (ej: el sitio es de administración y el usuario
+            // devuelto no es un administrador)
+            _self.trigger("iniciando", e);
+
+            if (e.cancelar) {
+              if (e.mensaje) {
+                sigob$.GUI.mostrarAviso(e.mensaje);
+              }
+
+              throw _resultado; // se rechaza la promesa
+            }
+
+            // si se devolvió un perfil de usuario en el inicio de sesión, se completa la info del
+            // usuario con ese perfil
+            if (respuesta.perfil && respuesta.usuario) {
+              respuesta.usuario.perfil = respuesta.perfil;
+            }
+
+            // Establecer datos de sesión
+            _self.set("token", respuesta.token);
+            if (respuesta.token_renovacion) {
+              _self.set("tokenRenovacion", respuesta.token_renovacion);
+            }
+            _self.set("usuario", respuesta.usuario);
+            _self.set("otpPendiente", null);
+            sessionStorage.removeItem(LLAVE_OTP_PENDIENTE);
+
+            _resultado.ok = true;
+
+            // Notificar que la sesión fue iniciada
+            _self.trigger("iniciada", { respuesta: respuesta });
+
+            if (_resultado.ok) {
+              // se almacenan los datos de inicio de sesión en el sessionStorage, para resguardarlos
+              // en caso de que sea necesario restaurar la sesión posteriormente
+              _guardarSesionStorage(
+                _self.get("token"),
+                _self.get("tokenRenovacion"),
+                _self.get("usuario")
+              );
+
+              // guardar huella recibida del servidor o, en su defecto, la huella enviada por el cliente
+              if (sigob$.Dispositivo?.guardarHuellaLocal) {
+                sigob$.Dispositivo.guardarHuellaLocal(respuesta.huella_identificacion);
+              }
+
+              // si se incluye un token de renovación de sesión, se inicia el ciclo de renovación a partir de ahora
+              if (_self.tokenRenovacion) {
+                sigob$.AJAX.iniciarCicloRenovaciones();
+              }
+            }
+
+            return _resultado;
+          }
+
+          // el servicio respondió con un error en las credenciales entregadas
+          sigob$.GUI.mostrarAviso(respuesta.error, "error"); // se muestra un mensaje al usuario con el error que el servicio devolvió
+          _resultado.error = respuesta.error;
+
+          throw _resultado; // se rechaza la promesa
+        }
+        catch (error) {
+          // para errores esperados del flujo de negocio se rechaza con _resultado sin volver a procesar
+          if (error === _resultado) {
+            throw _resultado; // se rechaza la promesa
+          }
+
+          // la llamada al servicio remoto falló, el servicio retorno un código de error HTTP
+          sigob$.AJAX.errorHandler(error);
+        }
+      },
+
+      /**
+       * Confirma un flujo OTP pendiente y completa el inicio de sesión si el servidor lo valida.
+       * @param {string} codigoOTP - Código OTP digitado por el usuario.
+       * @param {string} [url] - URL del servicio de validación OTP. Si no se especifica, se usa una ruta predeterminada.
+       * @returns {Promise<Object>} Resultado de la operación.
+       */
+      confirmarOTP: function (codigoOTP, url) {
+        const _respuesta = {
+          ok: false,
+          error: null,
+          otpRequerido: false
+        };
+
+        const _contextoOTP = _self.get("otpPendiente");
+
+        if (!_contextoOTP) {
+          _respuesta.error = "{{No hay un proceso de validación pendiente}}";
+          return Promise.reject(_respuesta);
+        }
+
+        if (!codigoOTP) {
+          _respuesta.error = "{{Debe ingresar el código de validación}}";
+          return Promise.reject(_respuesta);
+        }
+
+        url = url || `${sigob$.parametros.url_servicio}usuario/verificarotp`;
+
         return new Promise((exito, fallo) => {
+          const _payload = {
+            Usuario: _contextoOTP.usuario,
+            CodigoOTP: codigoOTP,
+            Dispositivo: _contextoOTP.dispositivo || {}
+          };
+
           const _headers = {
-            [sigob$.AJAX.SIGOB_LOGIN]: "true" // marcar la llamada remota para que en caso de que el sitio sea controlado por un ServiceWorker, el mismo sepa el tipo de llamada que se desea realizar
+            [sigob$.AJAX.SIGOB_LOGIN]: "true",
+            [sigob$.AJAX.SIGOB_OTP]: "true",
+            [sigob$.AJAX.SIGOB_HUELLA]: _contextoOTP.Dispositivo?.huellaIdentificacion || ""
           };
 
           $.post({
             url,
             headers: _headers,
-            data: JSON.stringify(credenciales),
-            contentType: "application/json; charset=utf-8"
+            data: JSON.stringify(_payload),
+            contentType: "application/json; charset=utf-8",
+            cache: false
           })
             .done(r => {
-              // la llamada al servicio remoto funcionó, el servicio retorno un HTTP 200
-
-              if (r.token) {
-                const e = {
-                  cancelar: false,
-                  mensaje: null,
-                  usuario: r.usuario,
-                  perfil: r.perfil
-                };
-
-                // se notifica a los suscritos que la sesión se está iniciando con la respuesta devuelta por
-                // el servidor. Los suscritos pueden cancelar el inicio de sesión si las credenciales
-                // devueltas no cumplen cierta condición (ej: el sitio es de administración y el usuario
-                // devuelto no es un administrador)
-                _self.trigger("iniciando", e);
-
-                if (e.cancelar) {
-                  if (e.mensaje) {
-                    sigob$.GUI.mostrarAviso(e.mensaje);
-                  }
-
-                  return fallo(_respuesta); // se rechaza la promesa
-                }
-
-                // si se devolvió un perfil de usuario en el inicio de sesión, se completa la info del
-                // usuario con ese perfil
+              if (r?.token) {
                 if (r.perfil && r.usuario) {
                   r.usuario.perfil = r.perfil;
                 }
 
-                // Establecer datos de sesión
                 _self.set("token", r.token);
                 if (r.token_renovacion) {
-                  _self.set("tokenRenovacion", encodeURIComponent(r.token_renovacion));
+                  _self.set("tokenRenovacion", r.token_renovacion);
                 }
                 _self.set("usuario", r.usuario);
+                _self.set("otpPendiente", null);
+                sessionStorage.removeItem(LLAVE_OTP_PENDIENTE);
 
-                _respuesta.ok = true;
-                exito(_respuesta); // se resuelve la promesa
+                _guardarSesionStorage(
+                  _self.get("token"),
+                  _self.get("tokenRenovacion"),
+                  _self.get("usuario")
+                );
 
-                // Notificar que la sesión fue iniciada
+                if (sigob$.Dispositivo?.guardarHuellaLocal) {
+                  sigob$.Dispositivo.guardarHuellaLocal(r.huella_identificacion);
+                }
+
+                if (_self.tokenRenovacion) {
+                  sigob$.AJAX.iniciarCicloRenovaciones();
+                }
+
                 _self.trigger("iniciada", { respuesta: r });
 
-                if (_respuesta.ok) {
-                  // se almacenan los datos de inicio de sesión en el sessionStorage, para resguardarlos
-                  // en caso de que sea necesario restaurar la sesión posteriormente
-                  _guardarSesionStorage(
-                    _self.get("token"),
-                    _self.get("tokenRenovacion"),
-                    _self.get("usuario")
-                  );
-
-                  // si se incluye un token de renovación de sesión, se inicia el ciclo de renovación a partir de ahora
-                  if (_self.tokenRenovacion) {
-                    sigob$.AJAX.iniciarCicloRenovaciones();
-                  }
-                }
-              } else {
-                // el servicio respondió con un error en las credenciales entregadas
-                sigob$.GUI.mostrarAviso(r.error, "error"); // se muestra un mensaje al usuario con el error que el servicio devolvió
-                _respuesta.error = r.error;
-
-                fallo(_respuesta); // se rechaza la promesa
+                _respuesta.ok = true;
+                return exito(_respuesta);
               }
+
+              _respuesta.error = r?.error || "{{No fue posible verificar el código de validación}}";
+              sigob$.GUI.mostrarAviso(_respuesta.error, "error");
+              return fallo(_respuesta);
             })
             .fail((jqXHR, textStatus, errorThrown) => {
-              fallo(_respuesta); // se rechaza la promesa
-
-              // la llamada al servicio remoto falló, el servicio retorno un código de error HTTP
+              _respuesta.error = jqXHR?.responseText || errorThrown || "{{No fue posible verificar el código de validación}}";
+              fallo(_respuesta);
               sigob$.AJAX.errorHandler(jqXHR, textStatus, errorThrown);
             });
         });
+      },
+
+      /**
+       * Cancela un flujo OTP pendiente en cliente y limpia su contexto temporal.
+       */
+      cancelarOTP: function () {
+        _self.set("otpPendiente", null);
+        sessionStorage.removeItem(LLAVE_OTP_PENDIENTE);
       },
 
       /**
@@ -246,11 +401,13 @@ var sigob$ = (function (sigob$, $, kendo) {
               return false;
             }
 
+            const _perfilDispositivo = sigob$.Dispositivo?.obtenerPerfil ? await sigob$.Dispositivo.obtenerPerfil() : null;
+
             // se cierra la sesión en el servidor, y se espera a que el servidor responda
             // para cerrar la sesión localmente. Esto es importante porque si el servidor no cierra la sesión,
             // el token de renovación no se puede eliminar, y la sesión queda inconsistente.
             await sigob$.AJAX.enviarJSON(`${sigob$.parametros.url_servicio}usuario/CerrarSesion`,
-              null,
+              _perfilDispositivo,
               {
                 [sigob$.AJAX.SIGOB_LOGOUT]: true
               });
@@ -318,7 +475,7 @@ var sigob$ = (function (sigob$, $, kendo) {
           _self.set("token", token);
 
           if (tokenRenovacion) {
-            _self.set("tokenRenovacion", encodeURIComponent(tokenRenovacion));
+            _self.set("tokenRenovacion", tokenRenovacion);
           }
 
           _self.usuario.set("CodigoObjetoActual", codigoObjetoActual);
@@ -341,8 +498,6 @@ var sigob$ = (function (sigob$, $, kendo) {
 
         // Renovación a través de llamada al servidor
         try {
-          const _codigoObjetoActual = _self.usuario.CodigoObjetoActual || 0;
-
           // si se está despertando una sesión existente después de un período de inactividad, y hay un service worker controlando el sitio, entonces
           // es necesario esperar a que el SW esté listo para realizar el pedido de renovación de sesión al servicio remoto
           if (despertandoSesion && navigator.serviceWorker?.controller) {
@@ -364,16 +519,26 @@ var sigob$ = (function (sigob$, $, kendo) {
           // Preparar headers para la llamada
           const _headers = {
             "Content-Type": "application/json; charset=utf-8",
-            [sigob$.AJAX.SIGOB_RENOVACION]: _codigoObjetoActual
+            [sigob$.AJAX.SIGOB_RENOVACION]: codigoObjetoActual,
+            [sigob$.AJAX.SIGOB_HUELLA]: sigob$.Dispositivo?.obtenerHuellaLocal ? sigob$.Dispositivo.obtenerHuellaLocal() : "",
+            [sigob$.AJAX.SIGOB_TOKEN_RENOVACION]: _self.tokenRenovacion,
+            "Authorization": `Bearer ${_self.token}`
           };
+
+          const _paquete = {
+            tokenAcceso: _self.token,
+            tokenRenovacion: _self.tokenRenovacion,
+            codigoObjetoActual: codigoObjetoActual
+          }
 
           // Realizar llamada para renovar sesión
           const respuesta = await fetch(
-            `${sigob$.parametros.url_servicio}usuario/renovarsesion?TokenRenovacion=${_self.tokenRenovacion}&TokenAcceso=${_self.token}&CodigoObjeto=${_codigoObjetoActual}`,
+            `${sigob$.parametros.url_servicio}usuario/renovarsesion`,
             {
               method: "POST",
               cache: "no-store",
-              headers: _headers
+              headers: _headers,
+              body: JSON.stringify(_paquete)
             }
           );
 
@@ -391,13 +556,13 @@ var sigob$ = (function (sigob$, $, kendo) {
             }
           }
 
-          // Si llegamos aquí, falló la renovación
-          _self.cerrar(null, true);
+          // Si llegamos aquí, falló la renovación y es necesario abandonar la sesión
+          await _self.abandonar();
           return false;
 
         } catch (error) {
           console.error("Error en renovación de sesión:", error);
-          _self.cerrar(null, true);
+          await _self.abandonar();
           return false;
         }
       },
@@ -406,14 +571,16 @@ var sigob$ = (function (sigob$, $, kendo) {
        * Notifica al servidor que el usuario abandona la aplicación
        * Se llama cuando el usuario cierra la pestaña/navegador o cambia de sitio
        */
-      abandonar: function () {
+      abandonar: async function () {
         if (_self.activa()) {
 
           if (sigob$.AJAX) {
             sigob$.AJAX.finalizarCicloRenovaciones();
           }
 
-          fetch(`${sigob$.parametros.url_servicio}usuario/abandonarsesion`, {
+          const _perfilDispositivo = sigob$.Dispositivo?.obtenerPerfil ? await sigob$.Dispositivo.obtenerPerfil() : null;
+
+          await fetch(`${sigob$.parametros.url_servicio}usuario/abandonarsesion`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -422,9 +589,12 @@ var sigob$ = (function (sigob$, $, kendo) {
             cache: 'no-store',
             body: JSON.stringify({
               token: _self.token,
-              usuario: _self.usuario.toJSON()
+              usuario: _self.usuario.toJSON(),
+              perfilDispositivo: _perfilDispositivo
             })
-          }).catch(err => console.error('Error al abandonar sesión:', err));
+          });
+
+          _self._limpiar();
         }
       },
 
@@ -442,6 +612,8 @@ var sigob$ = (function (sigob$, $, kendo) {
         _self.set("token", null);
         _self.set("tokenRenovacion", null);
         _self.set("usuario", { ..._usuarioBase });
+        _self.set("otpPendiente", null);
+        sessionStorage.removeItem(LLAVE_OTP_PENDIENTE);
       },
 
       /**
@@ -466,7 +638,7 @@ var sigob$ = (function (sigob$, $, kendo) {
         _self.set("token", token);
 
         if (tokenRenovacion) {
-          _self.set("tokenRenovacion", encodeURIComponent(tokenRenovacion));
+          _self.set("tokenRenovacion", tokenRenovacion);
         }
 
         _self.set("usuario", usuario);
@@ -649,11 +821,13 @@ var sigob$ = (function (sigob$, $, kendo) {
    */
   (function restaurarSesion() {
     const _sesion = JSON.parse(sessionStorage.getItem(LLAVE_SESION));
+    const _otpPendiente = JSON.parse(sessionStorage.getItem(LLAVE_OTP_PENDIENTE));
 
     if (_sesion && _sesion.id === sigob$.parametros.id) {
       sigob$.Sesion.set("token", _sesion.token);
       sigob$.Sesion.set("tokenRenovacion", _sesion.token_renovacion);
       sigob$.Sesion.set("usuario", _sesion.usuario);
+      sigob$.Sesion.set("otpPendiente", null);
 
       // Iniciar ciclo de renovaciones si hay token de renovación
       if (_sesion.token_renovacion) {
@@ -661,6 +835,10 @@ var sigob$ = (function (sigob$, $, kendo) {
       }
     } else {
       sigob$.Sesion._limpiar();
+
+      if (_otpPendiente) {
+        sigob$.Sesion.set("otpPendiente", _otpPendiente);
+      }
     }
   })();
 

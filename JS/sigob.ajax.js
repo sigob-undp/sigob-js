@@ -52,6 +52,11 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
   // Semáforo global para sincronizar operaciones AJAX en ciclos de renovación de token de autorización
   const _semaforo = new sigob$.Semaforo();
   let _timer = null; // Timer para el ciclo de renovación de token de autorización
+  let _cicloRenovacionesActivo = false; // Flag para evitar iniciar múltiples ciclos concurrentes
+  let _renovacionEnCurso = false; // Flag para evitar solapamiento entre ejecuciones del ciclo
+  let _proximaRenovacionEn = 0; // Marca de tiempo objetivo para la siguiente renovación
+  let _resolverEspera = null; // Callback de liberación para espera activa del ciclo
+  const INTERVALO_RENOVACION_MS = 30000;
 
   // El semáforo siempre debe comenzar en verde
   _semaforo.ponerVerde();
@@ -63,9 +68,10 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
   _documento.ajaxComplete((event, request) => {
     // Si el servidor devuelve un estado 401 (sin autorización), se recargará la aplicación para iniciar sesión de nuevo
     if ((request.status === 401) && sigob$.Sesion.activa()) {
-      // Se cierra la sesión incondicionalmente
-      sigob$.Sesion.cerrar(null, true);
       sigob$.GUI.mostrarAviso("{{Su sesión ha caducado. Por favor inicie sesión nuevamente}}", "info");
+
+      // Se cierra la sesión incondicionalmente
+      sigob$.Sesion.abandonar();
 
       // Si hay un timer activo, liberarlo
       sigob$.AJAX.finalizarCicloRenovaciones();
@@ -103,6 +109,68 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
     }
   };
 
+  /**
+   * Recalcula la marca de tiempo de la próxima renovación para mantener la cadencia objetivo.
+   * @private
+   * @param {number} ahora - Marca de tiempo actual
+   */
+  const _normalizarProximaRenovacion = (ahora) => {
+    if (!_proximaRenovacionEn || _proximaRenovacionEn <= ahora) {
+      _proximaRenovacionEn = ahora + INTERVALO_RENOVACION_MS;
+      return;
+    }
+
+    while (_proximaRenovacionEn <= ahora) {
+      _proximaRenovacionEn += INTERVALO_RENOVACION_MS;
+    }
+  };
+
+  /**
+   * Espera la próxima ventana de renovación y conserva la referencia del timeout activo.
+   * @private
+   */
+  const _esperarSiguienteRenovacion = () => {
+    const ahora = Date.now();
+    _normalizarProximaRenovacion(ahora);
+    const demora = Math.max(0, _proximaRenovacionEn - ahora);
+
+    return new Promise(resolve => {
+      _resolverEspera = () => {
+        _resolverEspera = null;
+        _timer = null;
+        resolve();
+      };
+
+      _timer = setTimeout(_resolverEspera, demora);
+    });
+  };
+
+  /**
+   * Bucle único de renovación de sesión sin recursión.
+   * @private
+   */
+  const _iniciarLoopRenovaciones = async () => {
+    while (_cicloRenovacionesActivo) {
+      await _esperarSiguienteRenovacion();
+
+      if (!_cicloRenovacionesActivo) {
+        break;
+      }
+
+      if (_renovacionEnCurso) {
+        continue;
+      }
+
+      _renovacionEnCurso = true;
+
+      try {
+        await _renovarToken();
+      } finally {
+        _renovacionEnCurso = false;
+      }
+    }
+  };
+
   // Constantes tomadas desde sigob.sw.js para marcar operaciones AJAX de sistema
   const SIGOB_LOGIN = "X-SIGOB-Login";
   const SIGOB_RENOVACION = "X-SIGOB-Renovacion";
@@ -110,6 +178,9 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
   const SIGOB_ABANDONO = "X-SIGOB-Abandono";
   const SIGOB_LOGOUT = "X-SIGOB-Cierre";
   const SIGOB_DOCUMENTO = "X-SIGOB-DOCUMENTO";
+  const SIGOB_HUELLA = "X-SIGOB-Huella";
+  const SIGOB_OTP = "X-SIGOB-OTP";
+  const SIGOB_TOKEN_RENOVACION = "X-SIGOB-Token-Renovacion";
 
   /**
    * Funciones de soporte a operaciones AJAX
@@ -122,35 +193,39 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
      * @returns {number} ID del timer
      */
     iniciarCicloRenovaciones: function () {
-      if (_timer) {
-        return true;
+      if (_cicloRenovacionesActivo) {
+        return _timer;
       }
 
-      /**
-       * Función async que hace lo mismo que setInterval, pero usando setTimeout con promesas 
-       * para evitar los problemas de setInterval con los ciclos de ejecución que empiezan 
-       * a modificarse luego de "n" ejecuciones
-       * @private
-       * @param {Function} fn - Función async a ejecutar
-       * @param {number} ms - Milisegundos entre ejecuciones
-       */
-      const setIntervalAsync = (fn, ms) => {
-        fn().then(() => {
-          _timer = setTimeout(() => setIntervalAsync(fn, ms), ms);
-        });
-      };
+      _cicloRenovacionesActivo = true;
+      _renovacionEnCurso = false;
+      _proximaRenovacionEn = Date.now() + INTERVALO_RENOVACION_MS;
+      _resolverEspera = null;
 
-      // Ejecutar "_renovarToken" cada 30 segundos después de un delay inicial
-      return setTimeout(() => setIntervalAsync(_renovarToken, 30000), 30000);
+      _iniciarLoopRenovaciones();
+
+      // Se mantiene el primer disparo a los 30 segundos, igual que el comportamiento histórico.
+
+      return _timer;
     },
 
     /**
      * Finaliza ciclo de renovación de token de autorización
      */
     finalizarCicloRenovaciones: function () {
+      _cicloRenovacionesActivo = false;
+      _renovacionEnCurso = false;
+      _proximaRenovacionEn = 0;
+
       if (_timer) {
         clearTimeout(_timer);
         _timer = null;
+      }
+
+      if (_resolverEspera) {
+        const liberar = _resolverEspera;
+        _resolverEspera = null;
+        liberar();
       }
     },
 
@@ -195,6 +270,9 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
         }
 
         _mensajeError += `</ul>`;
+      }
+      else if (jqXHR.Mensaje || jqXHR.MensajeError || jqXHR.Error) { 
+        _mensajeError = jqXHR.Mensaje || jqXHR.MensajeError || jqXHR.Error;
       } else {
         _mensajeError = jqXHR.responseText || jqXHR.statusText || errorThrown;
       }
@@ -232,6 +310,10 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
      */
     prepararHeaders: async function (headers = {}) {
       await _semaforo.esperar();
+
+      if (!headers[SIGOB_HUELLA] && sigob$.Dispositivo?.obtenerHuellaLocal) {
+        headers[SIGOB_HUELLA] = sigob$.Dispositivo.obtenerHuellaLocal() || "";
+      }
 
       if (sigob$.Sesion.activa()) { // Se incluye el token JWT de la sesión
         headers["Authorization"] = `Bearer ${sigob$.Sesion.token}`;
@@ -440,6 +522,9 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
   sigob$.AJAX.SIGOB_ABANDONO = SIGOB_ABANDONO;
   sigob$.AJAX.SIGOB_LOGOUT = SIGOB_LOGOUT;
   sigob$.AJAX.SIGOB_DOCUMENTO = SIGOB_DOCUMENTO;
+  sigob$.AJAX.SIGOB_HUELLA = SIGOB_HUELLA;
+  sigob$.AJAX.SIGOB_OTP = SIGOB_OTP;
+  sigob$.AJAX.SIGOB_TOKEN_RENOVACION = SIGOB_TOKEN_RENOVACION;
 
   return sigob$;
 })(window.sigob$ || {}, window, window.jQuery, window.kendo);//# sourceURL=sigob.ajax.js

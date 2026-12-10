@@ -41,12 +41,15 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
   /**
    * @const {string} Versión del service worker - Usada para cache-busting y control
    */
-  const VERSION = "# 2025.11.03 - 14:00 #"; // Cambiar sólo este número para forzar actualización del SW
+  const VERSION = "# 2026.06.30 - 11:15 #"; // Cambiar sólo este número para forzar actualización del SW
 
   /**
    * @const {boolean} Flag de depuración
    */
-  const _DEBUG_ = true; // Activar sólo si es necesario
+  const _DEBUG_ = false; // Activar sólo si es necesario
+
+  // Endurecimiento de exposición: datos persistidos tienen TTL corto y sin tokens.
+  const TTL_SESION_MS = 30 * 60 * 1000; // 30 minutos
 
   /**
    * @namespace sigobSW
@@ -115,6 +118,65 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
     /** @private {Map} Almacén de URLs de servicio originales para prevenir modificaciones */
     const _urlsServicioOriginales = new Map(); // Almacén para proteger URLs originales
 
+    const _normalizarFechaHora = valor => {
+      if (typeof valor === "number") return valor;
+
+      const fecha = valor ? new Date(valor) : null;
+      const tiempo = fecha ? fecha.getTime() : NaN;
+      return Number.isFinite(tiempo) ? tiempo : 0;
+    };
+
+    const _estaExpirada = entrada => {
+      if (!entrada) return true;
+      const fechaHora = _normalizarFechaHora(entrada.fechaHora);
+
+      if (!fechaHora) return true;
+
+      return (Date.now() - fechaHora) > TTL_SESION_MS;
+    };
+
+    const _snapshotPersistible = () => {
+      const resultado = new Map();
+
+      _almacen.forEach((valor, clave) => {
+        if (!valor || _estaExpirada(valor)) return;
+
+        resultado.set(clave, {
+          ventana: valor.ventana,
+          identificador: valor.identificador,
+          fechaHora: _normalizarFechaHora(valor.fechaHora),
+          cliente: valor.cliente ? { ...valor.cliente } : null,
+          otpPendiente: !!valor.otpPendiente,
+          huella: "",
+          token: null,
+          tokenRenovacion: valor.tokenRenovacion || null,
+          secretoSesion: null,
+          timerTokens: null
+        });
+      });
+
+      return resultado;
+    };
+
+    const _persistirCache = async () => {
+      await idbKeyval.set(_versionClave, _snapshotPersistible());
+    };
+
+    const _purgarExpiradas = async () => {
+      let cambio = false;
+
+      for (let [clave, valor] of _almacen.entries()) {
+        if (_estaExpirada(valor)) {
+          _almacen.delete(clave);
+          cambio = true;
+        }
+      }
+
+      if (cambio) {
+        await _persistirCache();
+      }
+    };
+
     return {
       /**
        * @description Restaura el almacén desde la caché persistente
@@ -135,22 +197,27 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
           }
 
           if (_cache && _cache.forEach) {
-            const _ahora = new Date();
-            const HORAS_24 = 24; // 24 horas de vida máxima para una sesión
-            const MS_A_HORAS = 2.777777777777778e-7; // Conversion ms a horas (1/1000/60/60)
-
             _cache.forEach((valor, clave) => {
-              if (valor) {
-                // Ignorar entradas expiradas (más de 24 horas)
-                if (valor.fechaHora && ((_ahora - valor.fechaHora) * MS_A_HORAS) > HORAS_24) {
-                  return; // Ignorar esta entrada, está caducada
-                }
+              if (!valor) return;
 
-                _almacen.set(clave, valor);
+              const entrada = {
+                ...valor,
+                fechaHora: _normalizarFechaHora(valor.fechaHora),
+                token: null,
+                tokenRenovacion: valor.tokenRenovacion || null,
+                secretoSesion: null,
+                timerTokens: null,
+                huella: ""
+              };
 
-                if (_DEBUG_) console.log(`\$CACHE ${clave}`, valor, new Date());
-              }
+              if (_estaExpirada(entrada)) return;
+
+              _almacen.set(clave, entrada);
+
+              if (_DEBUG_) console.log(`\$CACHE ${clave}`, entrada, new Date());
             });
+
+            await _persistirCache();
           }
         } catch (error) {
           console.error("Error al restaurar caché:", error);
@@ -170,7 +237,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
         try {
           // Registrar timestamp para control de expiración
-          parametros.fechaHora = new Date(); // Marca de tiempo para controlar caducidad
+          parametros.fechaHora = Date.now(); // Marca de tiempo para controlar caducidad
 
           // Protección de URL de servicio: una vez establecida, no permitir cambios
           if (parametros.cliente && parametros.cliente.url_servicio) {
@@ -198,12 +265,13 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
           // Actualizar el almacén en memoria
           _almacen.set(id, parametros);
+          await _purgarExpiradas();
 
-          // Persistir a IndexedDB
-          await idbKeyval.set(_versionClave, _almacen);
+          // Persistir a IndexedDB una versión sin datos sensibles.
+          await _persistirCache();
 
           if (_DEBUG_)
-            console.log(`SW guardó datos de ventana #${id} en caché de id ${parametros.identificador}`, parametros, new Date());
+            console.log(`SW guardó datos de ventana #${id} en caché de id ${parametros.identificador}`, { ...parametros, token: !!parametros.token, tokenRenovacion: !!parametros.tokenRenovacion, secretoSesion: undefined }, new Date());
         } catch (error) {
           console.error("Error al guardar parámetros:", error);
         } finally {
@@ -230,7 +298,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
           if (_elemento) {
             _almacen.delete(id);
 
-            await idbKeyval.set(_versionClave, _almacen); // Actualizar persistencia
+            await _persistirCache(); // Actualizar persistencia
 
             if (_DEBUG_)
               console.log(`SW se eliminó ventana #${id} del caché con identificador ${_elemento.identificador}`, new Date());
@@ -254,7 +322,19 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
        */
       obtener: async function (id) {
         await _semaforo.esperar(); // Esperar si hay operaciones de escritura en curso
-        return _almacen.get(id);
+
+        const entrada = _almacen.get(id);
+
+        if (!entrada) {
+          return null;
+        }
+
+        if (_estaExpirada(entrada)) {
+          await this.quitarParametros(id);
+          return null;
+        }
+
+        return entrada;
       },
 
       /**
@@ -266,6 +346,10 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
         await _semaforo.esperar(); // Esperar si hay operaciones de escritura en curso
 
         for (let entrada of _almacen.values()) {
+          if (_estaExpirada(entrada)) {
+            continue;
+          }
+
           if (entrada && entrada.identificador === identificadorSesion) {
             return entrada; // Devolver la primera coincidencia
           }
@@ -321,7 +405,10 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
     SIGOB_URL_DIRECTA = "X-SIGOB-URL",        // Para marcar peticiones de URL directa
     SIGOB_ABANDONO = "X-SIGOB-Abandono",      // Para marcar peticiones de abandono (logout)
     SIGOB_LOGOUT = "X-SIGOB-Cierre",      // Para marcar peticiones de cierre de sesión explícitas
-    SIGOB_DOCUMENTO = "X-SIGOB-DOCUMENTO";     // Para marcar peticiones de descarga de documentos
+    SIGOB_DOCUMENTO = "X-SIGOB-DOCUMENTO",     // Para marcar peticiones de descarga de documentos
+    SIGOB_HUELLA = "X-SIGOB-Huella",           // Huella del dispositivo enviada por el cliente
+    SIGOB_OTP = "X-SIGOB-OTP",                 // Petición asociada a validación OTP
+    SIGOB_TOKEN_RENOVACION = "X-SIGOB-Token-Renovacion"; // Refresh token para renovación de sesión
 
   /**
    * @description Maneja los eventos de instalación del Service Worker
@@ -428,7 +515,9 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
             cliente: null, // Se llenará más tarde
             token: null, // Se obtendrá durante el login
             tokenRenovacion: null, // Se obtendrá durante el login
-            timerTokens: null // Para control de limpieza retrasada
+            timerTokens: null, // Para control de limpieza retrasada
+            huella: "", // Huella del dispositivo reportada por el cliente
+            otpPendiente: false
           });
 
           // Informar al cliente que ya puede continuar
@@ -444,7 +533,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
         case RETOMAR_SESION: {
           const identificador = event.data.identificador;
-          
+
           // Para retomar sesión, se verifica que el identificador sea válido
           // No necesitamos secreto porque la sesión ya está autenticada previamente
           if (!identificador) {
@@ -483,12 +572,12 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
         case CIERRE: {
           const identificador = event.data.identificador;
-          
+
           if (!identificador) {
             console.error(`SW SIGOB: Intento de cierre sin identificador`, event.source.id, new Date());
             return false;
           }
-          
+
           const datos = await _almacenSesiones.obtener(event.source.id);
 
           // Verificación de autenticidad del mensaje para operación de cierre
@@ -583,21 +672,36 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
    * @returns {Promise<Response>} Respuesta procesada
    */
   const manejarPeticionLogin = async (id, peticion, _parametros) => {
+    const huellaCliente = peticion.headers.get(SIGOB_HUELLA) || "";
     const respuesta = await fetch(peticion); // Enviar petición original
 
     if (respuesta.ok) {
       const datos = await respuesta.json();
 
+      const otpRequerido = !!(datos?.otp_requerido || datos?.otpRequerido || datos?.requiere_otp || datos?.requiereOTP || (datos?.estado_cuenta === 100));
+
+      _parametros.huella = huellaCliente;
+      _parametros.otpPendiente = otpRequerido;
+
       if (datos.token) {
         // Almacenar tokens en el SW
         _parametros.token = datos.token; // Token JWT para autorización
-        _parametros.tokenRenovacion = encodeURIComponent(datos.token_renovacion); // Token de renovación (codificado para URL)
+        _parametros.tokenRenovacion = datos.token_renovacion; // Token de renovación
 
         await _almacenSesiones.guardarParametros(id, _parametros);
 
         // Devolver respuesta segura
         return crearRespuestaSegura(respuesta, datos, _parametros);
       }
+
+      // En flujos OTP no hay token final todavía, pero se guarda estado mínimo para continuidad
+      await _almacenSesiones.guardarParametros(id, _parametros);
+
+      return new Response(JSON.stringify(datos), {
+        status: respuesta.status,
+        statusText: respuesta.statusText,
+        headers: new Headers(Array.from(respuesta.headers.entries()))
+      });
     }
 
     // Si ocurre error, devolver respuesta tal cual
@@ -623,14 +727,26 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
     // Crear nueva request con los tokens almacenados
     const headers = new Headers(Array.from(peticion.headers.entries()));
-    headers.set('Authorization', `Bearer ${_parametros.token}`); // Añadir token JWT
+    if (_parametros.token) {
+      headers.set('Authorization', `Bearer ${_parametros.token}`); // Añadir token JWT
+    } else {
+      headers.delete('Authorization');
+    }
+    headers.set(SIGOB_TOKEN_RENOVACION, _parametros.tokenRenovacion);
+
+    const _paquete = {
+      tokenAcceso: _parametros.token,
+      tokenRenovacion: _parametros.tokenRenovacion,
+      codigoObjetoActual: codigoObjetoActual
+    }
 
     const nuevaPeticion = new Request(
-      `${_parametros.cliente.url_servicio}usuario/renovarsesion?TokenRenovacion=${_parametros.tokenRenovacion}&TokenAcceso=${_parametros.token}&CodigoObjeto=${codigoObjetoActual}`,
+      `${_parametros.cliente.url_servicio}usuario/renovarsesion`,
       {
         method: "POST",
         cache: "no-store", // Importante: no usar caché para peticiones de renovación
-        headers: headers
+        headers: headers,
+        body: JSON.stringify(_paquete)
       }
     );
 
@@ -645,13 +761,19 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       }
 
       if (datos.token_renovacion) {
-        _parametros.tokenRenovacion = encodeURIComponent(datos.token_renovacion); // Nuevo token de renovación
+        _parametros.tokenRenovacion = datos.token_renovacion; // Nuevo token de renovación
       }
 
       await _almacenSesiones.guardarParametros(id, _parametros);
 
       // Devolver respuesta segura
       return crearRespuestaSegura(respuesta, datos, _parametros);
+    }
+
+    if (respuesta.status === 401) {
+      _parametros.token = null;
+      _parametros.tokenRenovacion = null;
+      await _almacenSesiones.guardarParametros(id, _parametros);
     }
 
     return respuesta; // En caso de error, devolver respuesta original
@@ -673,7 +795,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       if (datos.token_acceso) {
         // Almacenar tokens
         _parametros.token = datos.token_acceso; // Token JWT
-        _parametros.tokenRenovacion = encodeURIComponent(datos.token_renovacion); // Token de renovación
+        _parametros.tokenRenovacion = datos.token_renovacion; // Token de renovación
 
         await _almacenSesiones.guardarParametros(id, _parametros);
 
@@ -711,8 +833,8 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       }
     };
 
-    // Programar limpieza después de 2 minutos
-    _parametros.timerTokens = setTimeout(() => limpiarTodo(id), 120000); // 2 min = 120,000 ms
+    // Programar limpieza de respaldo de corta duración.
+    _parametros.timerTokens = setTimeout(() => limpiarTodo(id), 15000); // 15 segundos
     await _almacenSesiones.guardarParametros(id, _parametros);
 
     const body = await peticion.json();
@@ -729,7 +851,13 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       }
     );
 
-    return fetch(nuevaPeticion); // Ejecutar petición y devolver respuesta
+    try {
+      return await fetch(nuevaPeticion); // Ejecutar petición y devolver respuesta
+    } finally {
+      _parametros.token = null;
+      _parametros.tokenRenovacion = null;
+      await _almacenSesiones.guardarParametros(id, _parametros);
+    }
   };
 
   /**
@@ -744,7 +872,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
     const headers = new Headers(Array.from(peticion.headers.entries()));
     headers.set('Authorization', `Bearer ${_parametros.token}`); // Reemplazar con el token real
-    
+
     const nuevaPeticion = new Request(
       `${_parametros.cliente.url_servicio}usuario/CerrarSesion`, // URL de cierre de sesión
       {
@@ -762,6 +890,11 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       _parametros.tokenRenovacion = null; // Limpiar token de renovación
 
       await _almacenSesiones.guardarParametros(id, _parametros); // Guardar cambios
+    }
+    else if (respuesta.status === 401) {
+      _parametros.token = null;
+      _parametros.tokenRenovacion = null;
+      await _almacenSesiones.guardarParametros(id, _parametros);
     }
 
     return respuesta; // Devolver respuesta original
@@ -815,7 +948,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
 
         // Capturar token de renovación si viene en la respuesta
         if (datos.token_renovacion) {
-          _parametros.tokenRenovacion = encodeURIComponent(datos.token_renovacion); // Actualizar token de renovación
+          _parametros.tokenRenovacion = datos.token_renovacion; // Actualizar token de renovación
           datos.token_renovacion = true; // Ocultar token en la respuesta
           tokenActualizado = true;
         }
@@ -832,6 +965,12 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
         return clon;
       }
     } else {
+      if (respuesta.status === 401) {
+        _parametros.token = null;
+        _parametros.tokenRenovacion = null;
+        await _almacenSesiones.guardarParametros(id, _parametros);
+      }
+
       if (_DEBUG_) {
         console.error(`SIGOB.WS versión ${VERSION} - error en fetch autenticado: ${respuesta.statusText}`, id, new Date());
       } else {
@@ -874,7 +1013,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       if (respuesta.ok) {
         const clon = respuesta.clone();
         const nuevosParametrosCliente = await clon.json(); // Obtener nuevos parámetros del cliente
-        
+
         if (!parametros) {
           // Caso de primera inicialización
           parametros = {
@@ -892,17 +1031,17 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
         } else {
           // Caso de actualización de parámetros - usar nuestra función de seguridad
           // para proteger la URL del servicio de modificaciones no autorizadas
-          const parametrosActualizados = {...parametros};
+          const parametrosActualizados = { ...parametros };
           parametrosActualizados.cliente = nuevosParametrosCliente;
-          
+
           // Aplicar nuestra función de protección
-          parametros = await actualizarParametrosCliente(parametros, parametrosActualizados);
-          
+          parametros = actualizarParametrosCliente(parametros, parametrosActualizados);
+
           if (_DEBUG_) {
             console.log(`SIGOB SW versión ${VERSION}: parámetros actualizados con protección de URL`, id, new Date());
           }
         }
-        
+
         await _almacenSesiones.guardarParametros(id, parametros);
 
         if (_DEBUG_) {
@@ -1004,7 +1143,7 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
    * @param {Object} nuevosParametros - Nuevos parámetros a añadir/actualizar
    * @returns {Object} Parámetros combinados con URL de servicio protegida
    */
-  const actualizarParametrosCliente = async (parametros, nuevosParametros) => {
+  const actualizarParametrosCliente = (parametros, nuevosParametros) => {
     if (!parametros || !nuevosParametros) return parametros;
 
     // Si ya tenemos parámetros con cliente con URL de servicio, protegerlos
@@ -1015,14 +1154,14 @@ importScripts("https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js");
       // Si intentan cambiar la URL del servicio, mantener la original
       if (urlOriginal !== urlNueva) {
         if (_DEBUG_) {
-          console.warn(`SW SIGOB: Intento de modificar URL de servicio detectado en actualización.`, 
-            {original: urlOriginal, intentada: urlNueva}, new Date());
+          console.warn(`SW SIGOB: Intento de modificar URL de servicio detectado en actualización.`,
+            { original: urlOriginal, intentada: urlNueva }, new Date());
         }
         nuevosParametros.cliente.url_servicio = urlOriginal; // Mantener URL original
       }
     }
 
     // Combinar parámetros de forma segura
-    return {...parametros, ...nuevosParametros};
+    return { ...parametros, ...nuevosParametros };
   };
 })();

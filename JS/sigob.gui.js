@@ -572,7 +572,7 @@ var sigob$ = (function (sigob$, window, $, kendo, undefined) {
           const _filtro = dataSource._filter;
           
           if (_filtro) {
-            const _filtrados = dataSource.flatView().length;
+            const _filtrados = dataSource.total();
             
             if (_registros != _filtrados) {
               return `{{Hay <b>${_filtrados}</b> ${sujeto} que cumplen con el filtro, de ${_registros} en total.}}`;

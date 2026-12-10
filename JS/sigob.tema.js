@@ -47,6 +47,11 @@ var sigob$ = (function (sigob$, window, $, undefined) {
    * @description Actualiza la apariencia visual de la aplicación según el tema seleccionado.
    */
   function _actualizarTemaVisual(tema) {
+    // refrescar el logo si existe
+    const logo = $('img.logo-sigob');
+
+    if (logo.length) logo.attr('src', tema === DARK ? LOGO_DARK : LOGO);
+
     if (_TEMA_ACTUAL === tema) return; // Evitar cambios innecesarios
     _TEMA_ACTUAL = tema;
 
@@ -63,10 +68,6 @@ var sigob$ = (function (sigob$, window, $, undefined) {
         hoja.href = hoja.href.replace('bootstrap-4-dark.css', 'bootstrap-4.css');
       }
     }
-
-    const logo = $('img.logo-sigob');
-
-    if (logo.length) logo.attr('src', tema === DARK ? LOGO_DARK : LOGO);
   }
 
   /**
